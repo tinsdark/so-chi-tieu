@@ -47,6 +47,14 @@ function laiThucNam(loan){
   return r > 0 ? r * 1200 : null;
 }
 function vnSoChuLai(x){ return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+// "Mấy kỳ đầu trả khác" của khoản không lãi (vd vay 54tr / 20 kỳ: 3 kỳ đầu 1tr, 17 kỳ sau 3tr).
+// Hợp lệ khi số kỳ đầu nhỏ hơn kỳ hạn và tổng các kỳ đầu nhỏ hơn gốc; trả về { so, tien, sau (mỗi kỳ sau) } hoặc null = chia đều như cũ.
+function kyDauKhac(loan){
+  if (!loan || loan.hinhThuc !== 'khong_lai') return null;
+  var n = Math.round(num(loan.soThangVay)), so = Math.round(num(loan.kyDauSo)), tien = num(loan.kyDauTien), goc = num(loan.soTienGoc);
+  if (!(so > 0) || !(tien > 0) || so >= n || so * tien >= goc) return null;
+  return { so: so, tien: tien, sau: (goc - so * tien) / (n - so) };
+}
 // trả về lịch trả từng tháng: [{mk, ngayTra, goc, lai, tongTra, duNoConLai}], mọi số đã làm tròn về đồng.
 // Số trả mỗi kỳ làm tròn trước (nên khoản trả đều vẫn đều đúng một con số), gốc làm tròn, lãi = số trả − gốc; kỳ cuối trả hết gốc còn lại
 // nên tổng gốc đúng bằng số vay (1.000.000 / 3 kỳ = 333.333 + 333.333 + 333.334).
@@ -112,8 +120,10 @@ function tinhLichTraNoTho(loan){
     return sch;
   }
   if (loan.hinhThuc === 'khong_lai'){
-    var gocThang = goc0 / n, duNo = goc0;
+    // có "mấy kỳ đầu trả khác" hợp lệ: các kỳ đầu trả đúng số đó, các kỳ sau chia đều phần gốc còn lại
+    var kd = kyDauKhac(loan), gocThang = goc0 / n, duNo = goc0;
     for (var i=1;i<=n;i++){
+      if (kd) gocThang = i <= kd.so ? kd.tien : kd.sau;
       duNo -= gocThang;
       var mkI = monthKeyAdd(startMk,i);
       sch.push({ mk: mkI, ngayTra: ngayTraCuaKy(mkI, ngayTrongThang), goc: gocThang, lai: 0, tongTra: gocThang, duNoConLai: Math.max(0,duNo) });

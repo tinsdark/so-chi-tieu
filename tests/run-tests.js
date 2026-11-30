@@ -2332,6 +2332,48 @@ test('Khoản vay mới khai "đã trả N kỳ": tiến độ đúng NGAY, khô
   near(ctx.soTienConLaiPhaiTra(l), 4000000, 0.01, 'dư nợ');
 });
 
+test('Không lãi, mấy kỳ đầu trả khác: 54tr / 20 kỳ, 3 kỳ đầu 1tr -> 17 kỳ sau 3tr, dư nợ đúng từng kỳ', function(){
+  var l = { id:'vA', ten:'Vay anh A', hinhThuc:'khong_lai', soTienGoc:54000000, soThangVay:20, kyDauSo:3, kyDauTien:1000000,
+            ngayVay:'2026-10-05', ngayTraHangThang:5, traNo:[], trangThai:'dang_vay' };
+  var sch = ctx.tinhLichTraNo(l);
+  eq(sch.length, 20, 'số kỳ');
+  for (var i = 0; i < 20; i++){ eq(sch[i].tongTra, i < 3 ? 1000000 : 3000000, 'kỳ ' + (i+1)); eq(sch[i].lai, 0, 'không lãi'); }
+  eq(sch[2].duNoConLai, 51000000, 'sau kỳ 3 còn 51tr');
+  eq(sch[19].duNoConLai, 0, 'kỳ cuối hết nợ');
+  // đóng 3 kỳ đầu đúng 1tr -> dư nợ gốc 51tr
+  for (var k = 0; k < 3; k++) l.traNo.push({ rid:'r'+k, ky:k, mk:sch[k].mk, soTien:1000000, ngay:sch[k].ngayTra, dongKy:true });
+  eq(ctx.noGocTaiNgay(l, sch[2].ngayTra), 51000000, 'dư nợ theo ngày sau kỳ 3');
+  near(ctx.soTienConLaiPhaiTra(l), 51000000, 0.01, 'còn phải trả');
+});
+test('Không lãi, kỳ đầu không hợp lệ (thiếu số tiền / >= kỳ hạn / vượt gốc) thì chia đều như cũ', function(){
+  var b = { hinhThuc:'khong_lai', soTienGoc:12000000, soThangVay:12, ngayVay:'2026-10-05' };
+  [{ kyDauSo:3 }, { kyDauSo:12, kyDauTien:500000 }, { kyDauSo:3, kyDauTien:4000000 }].forEach(function(x){
+    ctx.tinhLichTraNo(Object.assign({}, b, x)).forEach(function(r){ eq(r.tongTra, 1000000, JSON.stringify(x)); });
+  });
+});
+test('Form khoản vay: lưu "mấy kỳ đầu trả khác"; đổi sang hình thức khác thì bỏ', function(){
+  setToday('2026-10-10');
+  loadData(baseData());
+  ctx.state.vnFormId = null;
+  var f = { vn_vn_ten:'Vay anh A', vn_vn_hinh:'khong_lai', vn_vn_ngay:'2026-10-05', vn_vn_ngayTra:'5', vn_vn_loai:'ban_be',
+            vn_vn_soTien:'54.000.000', vn_vn_soThang:'20', vn_vn_daoHan:'', vn_vn_laiSuat:'', vn_vn_traThang:'', vn_vn_tatToan:'', vn_vn_daTraKy:'',
+            vn_vn_kyDauSo:'3', vn_vn_kyDauTien:'1.000.000' };
+  Object.keys(f).forEach(function(k){ f[k] = { value: f[k] }; });
+  voiDom(f, null, function(){ ctx.handleVayNoAction('vnSaveVayNo', {}); });
+  var l = ctx.state.data.vayNo.vayNoPhaiTra[0];
+  eq(l.kyDauSo, 3, 'số kỳ đầu'); eq(l.kyDauTien, 1000000, 'tiền kỳ đầu');
+  eq(ctx.tinhLichTraNo(l)[3].tongTra, 3000000, 'kỳ 4 trả 3tr');
+  // kỳ đầu vượt gốc -> chặn, không lưu thêm khoản
+  loadData(baseData()); ctx.state.vnFormId = null;
+  f.vn_vn_kyDauTien = { value: '20.000.000' };
+  voiDom(f, null, function(){ ctx.handleVayNoAction('vnSaveVayNo', {}); });
+  eq(ctx.state.data.vayNo.vayNoPhaiTra.length, 0, 'không lưu khi kỳ đầu vượt gốc');
+  // hình thức khác thì không giữ kỳ đầu
+  f.vn_vn_kyDauTien = { value: '1.000.000' }; f.vn_vn_hinh = { value: 'co_lai' }; f.vn_vn_laiSuat = { value: '10' };
+  voiDom(f, null, function(){ ctx.handleVayNoAction('vnSaveVayNo', {}); });
+  eq(ctx.state.data.vayNo.vayNoPhaiTra[0].kyDauSo, 0, 'co_lai bỏ kỳ đầu');
+});
+
 function haiKhoanVay(){
   return [
     loanKhongLai({ id:'v1', ten:'V1', soTienGoc:3000000, soThangVay:3, ngayVay:'2026-09-10', ngayTraHangThang:20 }),
