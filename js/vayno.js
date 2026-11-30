@@ -428,6 +428,11 @@ function vayNoFormHtml(){
     + vnF('Ngày đáo hạn', '<input type="date" id="vn_vn_daoHan" value="'+(d.ngayDaoHan||'')+'">', 'tra_1_lan', 'Trả 1 lần: nhập ngày đáo hạn hoặc kỳ hạn (số tháng).')
     + vnF('Lãi suất %/năm', '<input type="number" id="vn_vn_laiSuat" value="'+(d.laiSuatNam||'')+'" placeholder="0" min="0" step="0.01">', 'co_lai goc_deu tra_1_lan lai_goc_cuoi')
     + vnF('Số tiền trả mỗi tháng', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_traThang" value="'+veSo(d.soTienTraThang)+'" placeholder="0">', 'tra_co_dinh')
+    // không lãi, trả theo 2 mức (vd 3 kỳ đầu 1tr, các kỳ sau 3tr): nhập kỳ đầu, các kỳ sau app tự chia đều phần gốc còn lại
+    + '<div data-ht="khong_lai"><div class="vn-2">'
+    + vnF('Mấy kỳ đầu trả khác', '<input type="number" id="vn_vn_kyDauSo" value="'+(d.kyDauSo||'')+'" placeholder="0" min="0">')
+    + vnF('Mỗi kỳ đầu trả', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_kyDauTien" value="'+veSo(d.kyDauTien)+'" placeholder="0">')
+    + '</div><div class="vn-hint">Bỏ trống nếu trả đều. VD vay 54tr trong 20 kỳ, 3 kỳ đầu trả 1tr: các kỳ sau app tự chia đều phần còn lại (3tr).</div></div>'
     + vnF('Cách chia gốc và lãi', vnChipsHtml('vn_vn_cachGoc', CACH_GOC_LABEL, d.cachGoc || 'deu'), 'tra_co_dinh',
         'SPayLater, trả góp điện máy: gốc chia đều, phí cố định mỗi tháng. FE Credit, vay tiêu dùng: lãi tính trên dư nợ còn lại nên đầu kỳ trả nhiều lãi. Chọn sai chỉ lệch số nợ gốc còn lại, không đổi số phải trả mỗi tháng.')
     + vnViSelect('vn_vn_wallet', 'Ví nhận tiền vay / trả nợ', editing)
@@ -500,7 +505,8 @@ function vnDocFormVay(){
   return { hinhThuc: g('vn_vn_hinh') || 'khong_lai', soTienGoc: numNonNeg(docSo(g('vn_vn_soTien'))), ngayVay: ngayVay,
     ngayTraHangThang: nt ? Math.min(31, Math.max(1, Math.round(numNonNeg(nt)))) : parseInt(ngayVay.slice(8,10),10),
     soThangVay: numNonNeg(g('vn_vn_soThang')), ngayDaoHan: g('vn_vn_daoHan'), laiSuatNam: numNonNeg(g('vn_vn_laiSuat')),
-    soTienTraThang: numNonNeg(docSo(g('vn_vn_traThang'))), cachGoc: g('vn_vn_cachGoc') || 'deu' };
+    soTienTraThang: numNonNeg(docSo(g('vn_vn_traThang'))), cachGoc: g('vn_vn_cachGoc') || 'deu',
+    kyDauSo: Math.floor(numNonNeg(g('vn_vn_kyDauSo'))), kyDauTien: numNonNeg(docSo(g('vn_vn_kyDauTien'))) };
 }
 function vnTomCapNhat(){
   var tom = document.getElementById('vn_tom');
@@ -519,6 +525,12 @@ function vnTomCapNhat(){
   if (o.hinhThuc === 'lai_goc_cuoi'){
     tom.innerHTML = (sch.length > 1 ? 'Mỗi tháng trả lãi ≈ <b>'+fmt(Math.round(sch[0].tongTra))+'</b>, ' : '') + 'kỳ cuối ('+vnMkDai(sch[sch.length-1].mk)+') trả thêm gốc: <b>'+fmt(Math.round(sch[sch.length-1].tongTra))+'</b>'
       + '<br>Tổng lãi ≈ <b>'+fmt(Math.round(lai))+'</b>';
+    return;
+  }
+  var kd = kyDauKhac(o);
+  if (kd){
+    tom.innerHTML = kd.so+' kỳ đầu trả <b>'+fmt(Math.round(kd.tien))+'</b>, '+(sch.length - kd.so)+' kỳ sau trả ≈ <b>'+fmt(Math.round(kd.sau))+'</b>'
+      + '<br>Trả xong '+vnMkDai(sch[sch.length-1].mk);
     return;
   }
   tom.innerHTML = (o.hinhThuc === 'goc_deu' ? 'Kỳ đầu trả ≈ <b>'+fmt(Math.round(sch[0].tongTra))+'</b>, giảm dần mỗi tháng' : 'Trả mỗi tháng ≈ <b>'+fmt(Math.round(sch[0].tongTra))+'</b>')
@@ -773,6 +785,16 @@ function handleVayNoAction(act, el){
     };
     var cgEl = document.getElementById('vn_vn_cachGoc');
     objVN.cachGoc = (hinh === 'tra_co_dinh' && cgEl && cgEl.value === 'giam') ? 'giam' : '';
+    var kdSoEl = document.getElementById('vn_vn_kyDauSo'), kdTienEl = document.getElementById('vn_vn_kyDauTien');
+    objVN.kyDauSo = (hinh === 'khong_lai' && kdSoEl) ? Math.floor(numNonNeg(kdSoEl.value)) : 0;
+    objVN.kyDauTien = (hinh === 'khong_lai' && kdTienEl) ? numNonNeg(docSo(kdTienEl.value)) : 0;
+    if (objVN.kyDauSo > 0 || objVN.kyDauTien > 0){
+      if (!(objVN.kyDauSo > 0) || !(objVN.kyDauTien > 0)){ toast('Nhập đủ cả số kỳ đầu và số tiền mỗi kỳ đầu, hoặc bỏ trống cả hai nếu trả đều.', { loai:'warn' }); return true; }
+      if (objVN.kyDauSo >= objVN.soThangVay){ toast('Số kỳ đầu phải ít hơn kỳ hạn (' + objVN.soThangVay + ' tháng).', { loai:'warn' }); return true; }
+      if (objVN.kyDauSo * objVN.kyDauTien >= objVN.soTienGoc){
+        toast(objVN.kyDauSo + ' kỳ đầu × ' + fmt(objVN.kyDauTien) + ' = ' + fmt(objVN.kyDauSo * objVN.kyDauTien) + ', không còn gốc cho các kỳ sau. Kiểm tra lại số tiền hoặc số kỳ.', { loai:'warn' }); return true;
+      }
+    }
     if (hinh === 'tra_1_lan' && !objVN.ngayDaoHan && !objVN.soThangVay){
       toast('Nhập ngày đáo hạn hoặc kỳ hạn (số tháng) cho khoản vay trả 1 lần.', { loai:'warn' }); return true;
     }
