@@ -429,10 +429,10 @@ function vayNoFormHtml(){
     + vnF('Lãi suất %/năm', '<input type="number" id="vn_vn_laiSuat" value="'+(d.laiSuatNam||'')+'" placeholder="0" min="0" step="0.01">', 'co_lai goc_deu tra_1_lan lai_goc_cuoi')
     + vnF('Số tiền trả mỗi tháng', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_traThang" value="'+veSo(d.soTienTraThang)+'" placeholder="0">', 'tra_co_dinh')
     // không lãi, trả theo 2 mức (vd 3 kỳ đầu 1tr, các kỳ sau 3tr): nhập kỳ đầu, các kỳ sau app tự chia đều phần gốc còn lại
-    + '<div data-ht="khong_lai"><div class="vn-2">'
-    + vnF('Số tháng đầu trả ít hơn', '<input type="number" id="vn_vn_kyDauSo" value="'+(d.kyDauSo||'')+'" placeholder="0" min="0">')
-    + vnF('Mấy tháng đó trả / tháng', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_kyDauTien" value="'+veSo(d.kyDauTien)+'" placeholder="0">')
-    + '</div><div class="vn-hint">Chỉ điền khi mấy tháng đầu trả số tiền khác các tháng sau. VD: nợ 54tr, trả 20 tháng, 3 tháng đầu mỗi tháng trả 1tr thì điền 3 và 1.000.000. Các tháng còn lại app tự chia đều số nợ còn lại (51tr ÷ 17 = 3tr/tháng). Tháng nào cũng trả như nhau thì bỏ trống.</div></div>'
+    + '<div data-ht="khong_lai"><div class="qa-lbl">Mấy tháng đầu trả ít hơn? <span class="mp-hint">(không có thì bỏ trống)</span></div><div class="vn-2">'
+    + vnF('Số tháng', '<input type="number" id="vn_vn_kyDauSo" value="'+(d.kyDauSo||'')+'" placeholder="VD: 3" min="0">')
+    + vnF('Số tiền mỗi tháng', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_kyDauTien" value="'+veSo(d.kyDauTien)+'" placeholder="VD: 1.000.000">')
+    + '</div><div class="vn-hint">VD 3 tháng đầu mỗi tháng trả 1tr: Số tháng = 3, Số tiền mỗi tháng = 1.000.000. Các tháng sau app tự chia đều số nợ còn lại.</div></div>'
     + vnF('Cách chia gốc và lãi', vnChipsHtml('vn_vn_cachGoc', CACH_GOC_LABEL, d.cachGoc || 'deu'), 'tra_co_dinh',
         'SPayLater, trả góp điện máy: gốc chia đều, phí cố định mỗi tháng. FE Credit, vay tiêu dùng: lãi tính trên dư nợ còn lại nên đầu kỳ trả nhiều lãi. Chọn sai chỉ lệch số nợ gốc còn lại, không đổi số phải trả mỗi tháng.')
     + vnViSelect('vn_vn_wallet', 'Ví nhận tiền vay / trả nợ', editing)

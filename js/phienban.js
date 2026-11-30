@@ -9,7 +9,7 @@
 
 var NHAT_KY = [
   { ban: '2026.11.30.2', ngay: '2026-11-30', ten: 'Vay - Nợ: đổi tên ô trả 2 mức cho dễ hiểu',
-    muc: ['Hai ô của khoản "Không lãi suất" đổi tên thành "Số tháng đầu trả ít hơn" và "Mấy tháng đó trả / tháng", kèm ví dụ điền cụ thể. Phần xem trước cuối form ghi rõ số trả mỗi tháng của từng giai đoạn.']},
+    muc: ['Khoản "Không lãi suất": phần "Mấy tháng đầu trả ít hơn?" có 2 ô tách bạch "Số tháng" và "Số tiền mỗi tháng", kèm ví dụ điền cụ thể. Phần xem trước cuối form ghi rõ số trả mỗi tháng của từng giai đoạn.']},
   { ban: '2026.11.30', ngay: '2026-11-30', ten: 'Vay - Nợ: khoản không lãi trả 2 mức',
     muc: ['Khoản vay "Không lãi suất" có thêm 2 ô cho trường hợp mấy tháng đầu trả khác các tháng sau. Ví dụ vay 54tr trong 20 kỳ, 3 kỳ đầu trả 1tr: các kỳ sau app tự chia đều phần còn lại (3tr). Lịch trả, dư nợ và dự báo đi đúng theo 2 mức này.',
           'Bỏ trống hai ô thì vẫn chia đều như trước.']},
