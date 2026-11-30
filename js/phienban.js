@@ -8,8 +8,10 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.11.30.2', ngay: '2026-11-30', ten: 'Vay - Nợ: đổi tên ô trả 2 mức cho dễ hiểu',
+    muc: ['Hai ô của khoản "Không lãi suất" đổi tên thành "Số tháng đầu trả ít hơn" và "Mấy tháng đó trả / tháng", kèm ví dụ điền cụ thể. Phần xem trước cuối form ghi rõ số trả mỗi tháng của từng giai đoạn.']},
   { ban: '2026.11.30', ngay: '2026-11-30', ten: 'Vay - Nợ: khoản không lãi trả 2 mức',
-    muc: ['Khoản vay "Không lãi suất" có thêm ô "Mấy kỳ đầu trả khác" và "Mỗi kỳ đầu trả". Ví dụ vay 54tr trong 20 kỳ, 3 kỳ đầu trả 1tr: các kỳ sau app tự chia đều phần còn lại (3tr). Lịch trả, dư nợ và dự báo đi đúng theo 2 mức này.',
+    muc: ['Khoản vay "Không lãi suất" có thêm 2 ô cho trường hợp mấy tháng đầu trả khác các tháng sau. Ví dụ vay 54tr trong 20 kỳ, 3 kỳ đầu trả 1tr: các kỳ sau app tự chia đều phần còn lại (3tr). Lịch trả, dư nợ và dự báo đi đúng theo 2 mức này.',
           'Bỏ trống hai ô thì vẫn chia đều như trước.']},
   { ban: '2026.11.17.4', ngay: '2026-11-17', ten: 'Đầu tư: phân tích theo ngày tính từ ngày mở khoản',
     muc: ['Phân tích theo ngày giờ bắt đầu từ ngày mở khoản (khoản đã đóng thì tới ngày đóng), không còn lùi 14 / 30 / 90 ngày từ hôm nay kể cả những ngày khoản chưa có. Có nút "Từ ngày mở" (mặc định), "30 ngày", "90 ngày"; 30 / 90 ngày cũng không lùi qua ngày mở.',

@@ -430,9 +430,9 @@ function vayNoFormHtml(){
     + vnF('Số tiền trả mỗi tháng', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_traThang" value="'+veSo(d.soTienTraThang)+'" placeholder="0">', 'tra_co_dinh')
     // không lãi, trả theo 2 mức (vd 3 kỳ đầu 1tr, các kỳ sau 3tr): nhập kỳ đầu, các kỳ sau app tự chia đều phần gốc còn lại
     + '<div data-ht="khong_lai"><div class="vn-2">'
-    + vnF('Mấy kỳ đầu trả khác', '<input type="number" id="vn_vn_kyDauSo" value="'+(d.kyDauSo||'')+'" placeholder="0" min="0">')
-    + vnF('Mỗi kỳ đầu trả', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_kyDauTien" value="'+veSo(d.kyDauTien)+'" placeholder="0">')
-    + '</div><div class="vn-hint">Bỏ trống nếu trả đều. VD vay 54tr trong 20 kỳ, 3 kỳ đầu trả 1tr: các kỳ sau app tự chia đều phần còn lại (3tr).</div></div>'
+    + vnF('Số tháng đầu trả ít hơn', '<input type="number" id="vn_vn_kyDauSo" value="'+(d.kyDauSo||'')+'" placeholder="0" min="0">')
+    + vnF('Mấy tháng đó trả / tháng', '<input type="text" inputmode="numeric" autocomplete="off" class="money" id="vn_vn_kyDauTien" value="'+veSo(d.kyDauTien)+'" placeholder="0">')
+    + '</div><div class="vn-hint">Chỉ điền khi mấy tháng đầu trả số tiền khác các tháng sau. VD: nợ 54tr, trả 20 tháng, 3 tháng đầu mỗi tháng trả 1tr thì điền 3 và 1.000.000. Các tháng còn lại app tự chia đều số nợ còn lại (51tr ÷ 17 = 3tr/tháng). Tháng nào cũng trả như nhau thì bỏ trống.</div></div>'
     + vnF('Cách chia gốc và lãi', vnChipsHtml('vn_vn_cachGoc', CACH_GOC_LABEL, d.cachGoc || 'deu'), 'tra_co_dinh',
         'SPayLater, trả góp điện máy: gốc chia đều, phí cố định mỗi tháng. FE Credit, vay tiêu dùng: lãi tính trên dư nợ còn lại nên đầu kỳ trả nhiều lãi. Chọn sai chỉ lệch số nợ gốc còn lại, không đổi số phải trả mỗi tháng.')
     + vnViSelect('vn_vn_wallet', 'Ví nhận tiền vay / trả nợ', editing)
@@ -529,7 +529,7 @@ function vnTomCapNhat(){
   }
   var kd = kyDauKhac(o);
   if (kd){
-    tom.innerHTML = kd.so+' kỳ đầu trả <b>'+fmt(Math.round(kd.tien))+'</b>, '+(sch.length - kd.so)+' kỳ sau trả ≈ <b>'+fmt(Math.round(kd.sau))+'</b>'
+    tom.innerHTML = kd.so+' tháng đầu trả <b>'+fmt(Math.round(kd.tien))+'</b>/tháng, '+(sch.length - kd.so)+' tháng sau trả ≈ <b>'+fmt(Math.round(kd.sau))+'</b>/tháng'
       + '<br>Trả xong '+vnMkDai(sch[sch.length-1].mk);
     return;
   }
@@ -789,10 +789,10 @@ function handleVayNoAction(act, el){
     objVN.kyDauSo = (hinh === 'khong_lai' && kdSoEl) ? Math.floor(numNonNeg(kdSoEl.value)) : 0;
     objVN.kyDauTien = (hinh === 'khong_lai' && kdTienEl) ? numNonNeg(docSo(kdTienEl.value)) : 0;
     if (objVN.kyDauSo > 0 || objVN.kyDauTien > 0){
-      if (!(objVN.kyDauSo > 0) || !(objVN.kyDauTien > 0)){ toast('Nhập đủ cả số kỳ đầu và số tiền mỗi kỳ đầu, hoặc bỏ trống cả hai nếu trả đều.', { loai:'warn' }); return true; }
-      if (objVN.kyDauSo >= objVN.soThangVay){ toast('Số kỳ đầu phải ít hơn kỳ hạn (' + objVN.soThangVay + ' tháng).', { loai:'warn' }); return true; }
+      if (!(objVN.kyDauSo > 0) || !(objVN.kyDauTien > 0)){ toast('Nhập đủ cả số tháng đầu và số tiền trả mỗi tháng đó, hoặc bỏ trống cả hai nếu tháng nào cũng trả như nhau.', { loai:'warn' }); return true; }
+      if (objVN.kyDauSo >= objVN.soThangVay){ toast('Số tháng đầu phải ít hơn kỳ hạn (' + objVN.soThangVay + ' tháng).', { loai:'warn' }); return true; }
       if (objVN.kyDauSo * objVN.kyDauTien >= objVN.soTienGoc){
-        toast(objVN.kyDauSo + ' kỳ đầu × ' + fmt(objVN.kyDauTien) + ' = ' + fmt(objVN.kyDauSo * objVN.kyDauTien) + ', không còn gốc cho các kỳ sau. Kiểm tra lại số tiền hoặc số kỳ.', { loai:'warn' }); return true;
+        toast(objVN.kyDauSo + ' tháng đầu × ' + fmt(objVN.kyDauTien) + ' = ' + fmt(objVN.kyDauSo * objVN.kyDauTien) + ', không còn nợ cho các tháng sau. Kiểm tra lại số tiền hoặc số kỳ.', { loai:'warn' }); return true;
       }
     }
     if (hinh === 'tra_1_lan' && !objVN.ngayDaoHan && !objVN.soThangVay){
