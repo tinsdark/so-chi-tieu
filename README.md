@@ -25,7 +25,7 @@ Phím tắt khác (máy tính): `N` thêm giao dịch, `/` tìm kiếm, `?` bả
 - **Ví**: nhiều ví (tiền mặt, ngân hàng, ví điện tử, ví để dành), số dư đầu kỳ riêng, chuyển tiền giữa ví, **đối soát** số dư thật với số trong sổ (tùy chọn tạo khoản điều chỉnh). **Thẻ tín dụng / trả sau**: ví âm là dư nợ, "Thanh toán thẻ" là chuyển ví (không tính chi hai lần), hạn mức, ngày sao kê, thanh toán tối thiểu và lãi ước tính.
 - **Giao dịch định kỳ theo kỳ**: mỗi khoản có nhiều kỳ nối tiếp (đổi lương / giá thuê = thêm kỳ mới), công tắc "Dùng làm dự báo" thay ước lượng bằng đúng số kỳ, hạn mức danh mục tự lấy theo kế hoạch.
 - **Nhãn** cho giao dịch (gom theo chuyến đi, sự kiện), thẻ "Theo nhãn" ở Báo cáo.
-- **Nhập / xuất**: nhập sao kê CSV / Excel luôn qua bước xem trước, bỏ dòng trùng, nhớ cách ghép cột từng ngân hàng; xuất Excel; xuất nhắc việc ra Lịch (`.ics`).
+- **Nhập / xuất**: nhập sao kê CSV / Excel luôn qua bước xem trước, bỏ dòng trùng, nhớ cách ghép cột từng ngân hàng; xuất Excel.
 - **Cảnh báo trước khi ghi** (`canhBaoKhoan`): ví sắp âm, khoản chi bất thường (nghi gõ thừa số 0), vượt lời hứa. Chỉ hỏi lại, bấm "Vẫn ghi" là ghi. Mọi đường ghi đều đi qua hàm này.
 - **Tìm kiếm toàn cục** (kính lúp hoặc `/`): giao dịch, vay nợ, sổ mừng, đồ đạc, danh mục, ví, mục tiêu, định kỳ, nhãn và lối đi tới các trang.
 
@@ -55,7 +55,7 @@ Phím tắt khác (máy tính): `N` thêm giao dịch, `/` tìm kiếm, `?` bả
 ### Nhắc nhở
 
 - **Chuông thông báo** là nơi duy nhất cho mọi lời nhắc: số đỏ = chưa xem (chỉ giảm khi bấm vào mục), mục biến mất khi việc đã xong hoặc quá hạn 15 ngày. Ba mức: Cần làm ngay / Sắp tới / Để ý. Loại nhắc: định kỳ, thu / chi theo ngày của danh mục (dương hoặc âm lịch, có nút Hoàn thành), Vay - Nợ, thẻ, ví thiếu tiền, ví lâu chưa đối soát, bảo hành, Muốn mua, vượt hạn mức, tổng kết tháng, lời hứa, **khoản tiền cần xác nhận (QR)**. Tắt từng loại riêng từng máy. Mọi mục tính lại từ dữ liệu, chuông không lưu danh sách riêng.
-- Chỉ nhắc trong app, chưa có thông báo đẩy. Xuất `.ics` (12 tháng tới, có báo thức) để nhập vào Lịch.
+- Chỉ nhắc trong app, chưa có thông báo đẩy.
 
 ### QR nhận tiền (VietQR)
 
@@ -106,7 +106,7 @@ js/                       Global, không module; mỗi file có comment đầu g
   bieudo.js, diemnhan.js, tongket.js, nhan.js, ngaytudo.js, tet.js, amlich.js   Báo cáo và các thẻ của nó
   congcu.js, giocong.js, loihua.js, somung.js, dodac.js   Tab Công cụ và các trang con
   danhmuc.js, ht.js, hienthi.js, ngansach.js, doisoat.js, thetindung.js, nguoi.js, phienban.js   Tab Cài đặt và các phần của nó
-  chuong.js, nhachan.js, lich.js, canhbao.js, tim.js   Chuông thông báo, nhắc theo ngày, xuất .ics, cảnh báo khi ghi, tìm kiếm
+  chuong.js, nhachan.js, canhbao.js, tim.js   Chuông thông báo, nhắc theo ngày, cảnh báo khi ghi, tìm kiếm
   app.js                  Khởi động, render tổng, dispatcher sự kiện, phím tắt (nạp cuối cùng)
 tests/run-tests.js        Unit test (Node, không cần cài gói nào)
 tools/bump.js             Đặt số phiên bản ?v= trong index.html
@@ -166,7 +166,7 @@ node tools/bump.js --check  # chỉ kiểm tra
 - **Dữ liệu chính nằm trên máy**: mất máy hoặc xóa dữ liệu trình duyệt trước khi đồng bộ thì mất phần chưa đồng bộ (app nhắc khi quá 3 ngày chưa đồng bộ). "Đăng xuất" xóa cả dữ liệu trên máy.
 - Cần mạng ở lần mở đầu để tải thư viện đăng nhập Google và SheetJS (`cdn.sheetjs.com`, khóa bằng `integrity` SHA-384; đổi phiên bản thì tính lại mã băm). Trang chưa có Content-Security-Policy.
 - Kiểm xung đột Drive có khe hở nhỏ (đọc `modifiedTime` rồi mới ghi, hai yêu cầu riêng); hai máy ghi đúng lúc có thể đè nhau, phía sau còn nháp trên máy và 10 bản sao lưu. Mỗi lần lưu gửi cả file (~136 KB tăng mỗi năm), xem lại khi vượt ~1 MB.
-- **Chưa kiểm trên iPhone thật**: xuất `.ics` (iOS có giữ báo thức, PWA có giao file được không), Ghi nhanh bằng Phím tắt, Ghi nhanh trên màn khóa, Lưu / Chia sẻ QR.
+- **Chưa kiểm trên iPhone thật**: Ghi nhanh bằng Phím tắt, Ghi nhanh trên màn khóa, Lưu / Chia sẻ QR.
 - Ghi nhanh trên màn khóa bật thì màn khóa không tự quét Face ID (hộp thoại Face ID của iOS che nút Ghi nhanh); mở bằng Face ID thì chạm biểu tượng ở bàn phím.
 
 ---

@@ -360,16 +360,23 @@ function docFileKhoiPhuc(text){
   if (j.categories != null && (typeof j.categories !== 'object' || Array.isArray(j.categories))) return { loi: 'Phần danh mục trong file bị hỏng.' };
   return { data: j };
 }
+// tải file về máy (máy không có bảng chia sẻ, hoặc chia sẻ lỗi)
+function taiFileVe(blob, ten){
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = ten; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 4000);
+}
 // Phải gọi ĐỒNG BỘ trong cú bấm. iPhone: bảng chia sẻ (Lưu vào Tệp); không có thì tải file về.
 function xuatDuLieuGiao(){
   var text = JSON.stringify(state.data), ten = tenFileXuat();
   var blob = new Blob([text], { type: 'application/json' }), file = null;
   try { file = new File([blob], ten, { type: 'application/json' }); } catch (e) { file = null; }
   if (file && navigator.canShare && navigator.canShare({ files: [file] })){
-    navigator.share({ files: [file], title: 'Dữ liệu Sổ Tiền' }).catch(function(e){ if (!e || e.name !== 'AbortError') lichTaiXuong(blob, ten); });
+    navigator.share({ files: [file], title: 'Dữ liệu Sổ Tiền' }).catch(function(e){ if (!e || e.name !== 'AbortError') taiFileVe(blob, ten); });
     return 'share';
   }
-  lichTaiXuong(blob, ten);
+  taiFileVe(blob, ten);
   return 'tai';
 }
 function khoiPhucTuFile(el){
@@ -490,7 +497,7 @@ function dmPhanHtml(tab){
   if (tab === 'tien') return '<div class="dm-grid">' + cfgCardHtml() + viCardHtml() + qrCardHtml() + chotCardHtml() + '</div>';
   if (tab === 'kehoach') return '<div class="dm-grid">' + dkCardHtml() + mtCardHtml() + '</div>';
   if (tab === 'hienthi') return hienThiHtml();
-  if (tab === 'ungdung') return '<div class="dm-grid">' + giaoDienCardHtml() + caiAppCardHtml() + lichCardHtml() + backupCardHtml() + khoaCardHtml() + taiKhoanCardHtml() + thuatNguCardHtml() + phienBanCardHtml() + '</div>';
+  if (tab === 'ungdung') return '<div class="dm-grid">' + giaoDienCardHtml() + caiAppCardHtml() + backupCardHtml() + khoaCardHtml() + taiKhoanCardHtml() + thuatNguCardHtml() + phienBanCardHtml() + '</div>';
   return '<div class="dm-grid dm-cap">' + categoryCardHtml('thu', 'Danh mục khoản thu', state.data.categories.thu)
     + categoryCardHtml('chi', 'Danh mục khoản chi', state.data.categories.chi) + '</div>';
 }

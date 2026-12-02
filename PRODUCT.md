@@ -23,7 +23,7 @@ Sổ chi tiêu cá nhân bằng tiếng Việt: ghi thu chi theo ngày, nhiều 
 
 ## Operating Context
 
-Chạy hoàn toàn trên trình duyệt, mở được khi mất mạng, đồng bộ Drive khi người dùng bấm. Cài lên màn hình chính như app điện thoại. Có khóa PIN theo máy, nút ẩn số tiền, ghi nhanh từ màn khóa hoặc từ Phím tắt iPhone. Nhập sao kê CSV / Excel, xuất Excel và lịch .ics, mã VietQR tạo ngay trên máy.
+Chạy hoàn toàn trên trình duyệt, mở được khi mất mạng, đồng bộ Drive khi người dùng bấm. Cài lên màn hình chính như app điện thoại. Có khóa PIN theo máy, nút ẩn số tiền, ghi nhanh từ màn khóa hoặc từ Phím tắt iPhone. Nhập sao kê CSV / Excel, xuất Excel, mã VietQR tạo ngay trên máy.
 
 ## Capabilities and Constraints
 
