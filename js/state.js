@@ -1264,7 +1264,7 @@ function chiTotal(entry){
 // VND không có phần lẻ: làm tròn ở đây để số tổng (cộng từ nhiều khoản chia lẻ như lãi) không hiện ",303"
 function fmt(n){ return Math.round(Number(n)||0).toLocaleString('vi-VN') + ' ₫'; }
 /* CHẾ ĐỘ ẨN SỐ TIỀN: ui.js gọi anSoChuoi cho từng đoạn chữ ĐANG HIỆN trên màn hình. KHÔNG sửa fmt(): fmt còn được dùng để
-   ghi ghi chú vào dữ liệu (ghi định kỳ, nhập sao kê, file .ics) — sửa fmt là lưu "•••••" vĩnh viễn lên Drive.
+   ghi ghi chú vào dữ liệu (ghi định kỳ, nhập sao kê) — sửa fmt là lưu "•••••" vĩnh viễn lên Drive.
    Che: số có dấu chấm ngăn nghìn (1.234.000), số kèm ₫, số rút gọn ở trục biểu đồ (350k, 1,2tr, 2 tỷ). Giữ: %, ngày, giờ, số ngày. */
 var AN_SO_RE = /[+\u2212-]?\d{1,3}(?:\.\d{3})+(?:\s?₫)?|[+\u2212-]?\d+\s?₫|[+\u2212-]?\d+(?:,\d+)?(?:tr|k|\s?tỷ)(?![0-9A-Za-zÀ-ỹ])/g;
 function anSoChuoi(s){ return String(s).replace(AN_SO_RE, function(m){ return m.indexOf('₫') >= 0 ? '••••• ₫' : '•••••'; }); }

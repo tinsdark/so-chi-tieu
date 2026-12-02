@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.02', ngay: '2026-12-02', ten: 'Bỏ xuất nhắc việc ra Lịch (.ics)',
+    muc: ['Cài đặt → Ứng dụng không còn thẻ "Nhắc việc lên Lịch". Mọi lời nhắc vẫn nằm ở chuông thông báo như trước. Sự kiện đã nhập vào Lịch của máy từ trước không tự mất, xóa tay nếu không cần.']},
   { ban: '2026.11.30.2', ngay: '2026-11-30', ten: 'Vay - Nợ: đổi tên ô trả 2 mức cho dễ hiểu',
     muc: ['Khoản "Không lãi suất": phần "Mấy tháng đầu trả ít hơn?" có 2 ô tách bạch "Số tháng" và "Số tiền mỗi tháng", kèm ví dụ điền cụ thể. Phần xem trước cuối form ghi rõ số trả mỗi tháng của từng giai đoạn.']},
   { ban: '2026.11.30', ngay: '2026-11-30', ten: 'Vay - Nợ: khoản không lãi trả 2 mức',
