@@ -50,7 +50,7 @@ function cbTatCa(homNay){
     var g = giaiDoan(x.han);   // chưa tới hạn: 's' (sắp tới); tới / quá hạn: 'q' => thành thông báo mới
     them({ loai: 'dk', chieu: x.dk.kind, key: 'dk:' + x.dk.id + ':' + x.mk + ':' + g + (daGhi ? 'g' : ''), muc: (daGhi || g === 's') ? 'sap' : 'khan', han: x.han, tieu: x.dk.ten,
            phu: (x.dk.kind === 'thu' ? 'Thu' : 'Chi') + ' định kỳ · ' + (g === 's' ? cbNhan(daysBetween(homNay, x.han)) + ' · ' : '') + 'hạn ' + ngayNganVN(x.han) + (daGhi ? ' · đã ghi ' + fmt(Math.round(x.daGhi)) + ', ghi thêm hay chốt?' : ''),
-           tien: fmt(Math.round(x.tien)), dich: { loai: 'dk' } });
+           tien: fmt(Math.round(x.tien)), dich: { loai: 'dk', id: x.dk.id, mk: x.mk, som: g === 's' } });
   });
   // 2. khoản thu / chi theo ngày của danh mục
   // cùng một khoản (cùng loại, danh mục và ngày hạn) đã có thông báo định kỳ ở trên thì không nhắc lần hai: định kỳ có số tiền và nút Ghi nên giữ cái đó
@@ -193,7 +193,8 @@ function cbVe(){
 /* ---- điều hướng tới nơi xử lý ---- */
 function cbDi(it){
   var g = it.dich || {}, tab = null, sau = null;
-  if (g.loai === 'dk'){ tab = 'sotay'; sau = function(){ var o = document.getElementById('cardDinhKy'); if (o && o.scrollIntoView) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
+  // định kỳ chưa tới hạn: thẻ ở Sổ tay hiện thêm đúng khoản này, có nút "Ghi hôm nay" (dinhKyDenHanHtml)
+  if (g.loai === 'dk'){ state.dkSom = g.som ? g.id + '|' + g.mk : null; tab = 'sotay'; sau = function(){ var o = document.getElementById('cardDinhKy'); if (o && o.scrollIntoView) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
   else if (g.loai === 'cat'){ tab = 'sotay'; sau = function(){ nhacHanGhi(g.kind, g.id); }; }
   else if (g.loai === 'vn'){ tab = 'vayno'; }
   else if (g.loai === 'the'){ state.dmTab = 'tien'; state.dmForm = { loai: 'thanhtoanthe', id: g.id }; tab = 'danhmuc'; }

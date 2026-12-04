@@ -962,23 +962,31 @@ function mucTieuCardHtml(){
 /* ====================================================================
    KHOẢN ĐỊNH KỲ ĐẾN HẠN — card nhắc ở đầu Sổ tay. Mẫu khai báo ở tab Cài đặt;
    logic nằm ở state.js (dinhKyDenHan / dinhKyGhi). Bấm "Ghi vào Sổ tay" mới có tiền.
+   Khoản CHƯA tới hạn chỉ hiện khi bấm vào nó ở chuông (state.dkSom = 'id|mk'): nút "Ghi hôm nay" ghi sớm vào hôm nay
+   (đã trả / nhận trước hạn). Bình thường thẻ chỉ có khoản đã tới hạn, không làm Sổ tay dài thêm.
    ==================================================================== */
 function dinhKyDenHanHtml(){
-  var ds = dinhKyDenHan(todayStr());
+  var homNay = todayStr();
+  var ds = dinhKyDenHan(homNay, state.dkSom ? NHAC_HAN_NGAY : 0).filter(function(x){
+    return x.han <= homNay || state.dkSom === x.dk.id + '|' + x.mk;
+  });
   if (!ds.length) return '';
-  var h = '<div class="card dk-card k-act" id="cardDinhKy"><h3 style="display:flex;align-items:center;gap:8px">Khoản định kỳ đến hạn <span class="hm-badge over">'+ds.length+'</span></h3>';
+  var denHan = ds.filter(function(x){ return x.han <= homNay; }).length;
+  var h = '<div class="card dk-card k-act" id="cardDinhKy"><h3 style="display:flex;align-items:center;gap:8px">'
+    + (denHan ? 'Khoản định kỳ đến hạn <span class="hm-badge over">'+denHan+'</span>' : 'Khoản định kỳ sắp tới') + '</h3>';
   ds.forEach(function(x){
-    var k = x.dk, daGhi = x.daGhi > 0;
+    var k = x.dk, daGhi = x.daGhi > 0, som = x.han > homNay;
     // tháng này đã ghi TAY vào danh mục: hỏi "ghi thêm hay chốt", ô tiền điền sẵn phần còn thiếu (không thì để trống)
     var dienSan = daGhi ? Math.max(0, x.tien - x.daGhi) : x.tien;
     h += '<div class="dk-row">'
       + '<div class="dk-main"><div class="dk-ten">'+esc(k.ten)
         + ((state.data.wallets || []).length > 1 ? ' <span class="vi-chip">'+esc(viTen(viCuaItem(k)))+'</span>' : '') + '</div>'
-        + '<div class="dk-sub">'+(k.kind === 'thu' ? 'Thu' : 'Chi')+' · '+esc(catTen(k.kind, k.catId))+' · hạn '+ngayVN(x.han).slice(0, 5)+'</div>'
+        + '<div class="dk-sub">'+(k.kind === 'thu' ? 'Thu' : 'Chi')+' · '+esc(catTen(k.kind, k.catId))+' · hạn '+ngayVN(x.han).slice(0, 5)+(som ? ' · chưa tới hạn' : '')+'</div>'
         + (daGhi ? '<div class="dk-sub">Tháng này đã ghi '+fmt(Math.round(x.daGhi))+(x.ngayGhi ? ' (ngày '+ngayVN(x.ngayGhi).slice(0, 5)+')' : '')+' · mẫu '+fmt(Math.round(x.tien))+'. Ghi thêm hay chốt?</div>' : '')
         + '</div>'
       + '<input type="text" inputmode="numeric" autocomplete="off" class="money dk-in '+k.kind+'" id="dk_tien_'+esc(k.id)+'" value="'+(dienSan > 0 ? fmt(Math.round(dienSan)).replace(/[^\d.]/g, '') : '')+'" aria-label="'+(daGhi ? 'Số tiền ghi thêm cho kỳ này' : 'Số tiền thật của kỳ này (đang điền sẵn số mẫu)')+'">'
-      + '<div class="dk-btn"><button class="btn sm" data-act="dkGhi" data-id="'+esc(k.id)+'" data-mk="'+x.mk+'"'+(daGhi ? ' data-daghi="1"' : '')+'>'+(daGhi ? 'Ghi thêm' : 'Ghi vào Sổ tay')+'</button>'
+      + '<div class="dk-btn"><button class="btn sm" data-act="dkGhi" data-id="'+esc(k.id)+'" data-mk="'+x.mk+'"'+(daGhi ? ' data-daghi="1"' : '')
+        + (som ? ' title="Đã '+(k.kind === 'thu' ? 'nhận' : 'trả')+' trước hạn: ghi vào hôm nay"' : '')+'>'+(daGhi ? 'Ghi thêm' : (som ? 'Ghi hôm nay' : 'Ghi vào Sổ tay'))+'</button>'
       + '<button class="btn secondary sm" data-act="dkBo" data-id="'+esc(k.id)+'" data-mk="'+x.mk+'"'+(daGhi ? ' data-chot="1"' : '')+' title="'+(daGhi ? 'Số đã ghi là đủ, không ghi thêm gì (không ghi giao dịch)' : 'Không ghi khoản này trong tháng này')+'">'+(daGhi ? 'Đủ rồi, chốt' : 'Bỏ qua')+'</button></div>'
       + '</div>';
   });
@@ -1680,6 +1688,7 @@ function handleSoTayAction(act, el){
     if (act === 'dkBo'){
       dkS.bo = dkS.bo || [];
       if (dkS.bo.indexOf(dkMk) < 0) dkS.bo.push(dkMk);
+      state.dkSom = null;
       scheduleSave();
       renderSoTay();
       toast((el.getAttribute('data-chot') ? 'Đã chốt "' : 'Đã bỏ qua "')+dkS.ten+'" tháng này.', { hoanTac: function(){
@@ -1695,9 +1704,10 @@ function handleSoTayAction(act, el){
     if (!(dkTien > 0)) dkTien = dinhKySoTien(dkS, dkMk);
     if (dkTien <= 0){ toast('Nhập số tiền lớn hơn 0.', { loai:'warn' }); return true; }
     // ví sắp âm / vượt lời hứa thì hỏi như Ghi nhanh (người dùng tự gõ số tiền nên giữ luật "bất thường" tắt như cũ: số mẫu to là bình thường)
-    if (chayNeuDongY(canhBaoKhoan({ kind: dkS.kind, catId: dkS.catId, tien: dkTien, ngay: ngayTraCuaKy(dkMk, dkS.ngay), ghiChu: dkS.ghiChu || dkS.ten, viId: viCuaItem(dkS), batThuong: false }), act, el, handleSoTayAction)) return true;
+    if (chayNeuDongY(canhBaoKhoan({ kind: dkS.kind, catId: dkS.catId, tien: dkTien, ngay: dinhKyNgayGhi(dkS, dkMk, todayStr()), ghiChu: dkS.ghiChu || dkS.ten, viId: viCuaItem(dkS), batThuong: false }), act, el, handleSoTayAction)) return true;
     var kq = dinhKyGhi(dkS, dkMk, todayStr(), dkTien);
     if (!kq){ toast('Không ghi được khoản này (kiểm tra danh mục / số tiền).', { loai:'err' }); return true; }
+    state.dkSom = null;
     scheduleSave();
     renderSoTay();
     toast('Đã ghi "'+dkS.ten+'" vào ngày '+kq.date.slice(8,10)+'/'+kq.date.slice(5,7)+'.', { hoanTac: function(){

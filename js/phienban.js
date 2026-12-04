@@ -8,6 +8,9 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.04', ngay: '2026-12-04', ten: 'Ghi sớm khoản định kỳ chưa tới hạn',
+    muc: ['Đã trả (hoặc nhận) một khoản định kỳ trước hạn, ví dụ tiền gửi xe hạn 05/12 mà nộp ngày 04/12: bấm khoản đó trong chuông thông báo, thẻ định kỳ ở Sổ tay hiện khoản này với nút "Ghi hôm nay". Khoản được ghi vào hôm nay và tới hạn không bị hỏi lại.',
+          'Không mở từ chuông thì Sổ tay vẫn chỉ hiện các khoản đã tới hạn như trước.']},
   { ban: '2026.12.02', ngay: '2026-12-02', ten: 'Bỏ xuất nhắc việc ra Lịch (.ics)',
     muc: ['Cài đặt → Ứng dụng không còn thẻ "Nhắc việc lên Lịch". Mọi lời nhắc vẫn nằm ở chuông thông báo như trước. Sự kiện đã nhập vào Lịch của máy từ trước không tự mất, xóa tay nếu không cần.']},
   { ban: '2026.11.30.2', ngay: '2026-11-30', ten: 'Vay - Nợ: đổi tên ô trả 2 mức cho dễ hiểu',
