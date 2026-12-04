@@ -23,7 +23,7 @@ Phím tắt khác (máy tính): `N` thêm giao dịch, `/` tìm kiếm, `?` bả
 
 - **Ghi nhanh**: bảng trượt từ đáy (số tiền, danh mục, ví, ngày, ghi chú, nhãn). Ô tiền thông minh: gõ `45k`, `1,5tr`, `45.000+30.000`. Gợi ý tối đa 3 số hay ghi của danh mục đang chọn (từ 2 lần trong 180 ngày). Dưới ô tiền hiện "Khoản này ≈ N ngày tự do". Mỗi dòng có giờ ghi suy từ `it.iid` (khoản cũ cũng có).
 - **Ví**: nhiều ví (tiền mặt, ngân hàng, ví điện tử, ví để dành), số dư đầu kỳ riêng, chuyển tiền giữa ví, **đối soát** số dư thật với số trong sổ (tùy chọn tạo khoản điều chỉnh). **Thẻ tín dụng / trả sau**: ví âm là dư nợ, "Thanh toán thẻ" là chuyển ví (không tính chi hai lần), hạn mức, ngày sao kê, thanh toán tối thiểu và lãi ước tính.
-- **Giao dịch định kỳ theo kỳ**: mỗi khoản có nhiều kỳ nối tiếp (đổi lương / giá thuê = thêm kỳ mới), công tắc "Dùng làm dự báo" thay ước lượng bằng đúng số kỳ, hạn mức danh mục tự lấy theo kế hoạch.
+- **Giao dịch định kỳ theo kỳ**: mỗi khoản có nhiều kỳ nối tiếp (đổi lương / giá thuê = thêm kỳ mới), công tắc "Dùng làm dự báo" thay ước lượng bằng đúng số kỳ, hạn mức danh mục tự lấy theo kế hoạch. Trả / nhận trước hạn: bấm khoản đó ở chuông, thẻ định kỳ ở Sổ tay có nút **Ghi hôm nay** (ghi vào hôm nay, tới hạn không hỏi lại).
 - **Nhãn** cho giao dịch (gom theo chuyến đi, sự kiện), thẻ "Theo nhãn" ở Báo cáo.
 - **Nhập / xuất**: nhập sao kê CSV / Excel luôn qua bước xem trước, bỏ dòng trùng, nhớ cách ghép cột từng ngân hàng; xuất Excel.
 - **Cảnh báo trước khi ghi** (`canhBaoKhoan`): ví sắp âm, khoản chi bất thường (nghi gõ thừa số 0), vượt lời hứa. Chỉ hỏi lại, bấm "Vẫn ghi" là ghi. Mọi đường ghi đều đi qua hàm này.

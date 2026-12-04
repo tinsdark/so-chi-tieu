@@ -68,6 +68,7 @@ var state = {
   // để vẽ lại trang (poll Drive, đổi tab) không làm mất số vừa gõ.
   qa: { kind: 'chi', cat: {}, amt: '', note: '', date: '', wallet: '', open: false, khoa: false },   // open: bảng ghi khoản đang mở; khoa: mở từ màn khóa PIN (chỉ ghi vào hàng chờ, ẩn số dư / lịch sử)
   soTayEditIid: null,     // iid dòng chi tiết đang sửa (null = không sửa gì)
+  dkSom: null,            // "id|mk" khoản định kỳ CHƯA tới hạn được mở từ chuông: thẻ định kỳ ở Sổ tay hiện thêm khoản này (ghi sớm)
   soTayGioiHan: {},       // số ngày đang hiện ở "Chi tiết theo ngày", theo tháng (thiếu = mặc định, xem SO_NGAY_HIEN ở sotay.js)
   khoaDuyet: null,        // bước duyệt khoản ghi lúc khóa: null = đóng, { ds: [khoản chờ], bo: { id: true } } (xem ghiKhoaDuyet* ở sotay.js)
   soTayVuaGhi: null,      // iid khoản vừa ghi bằng bảng ghi khoản: chỉ để hiện dần 1 lần ở lần vẽ kế tiếp
@@ -1190,15 +1191,20 @@ function dinhKyDenHan(homNay, truoc){
   out.sort(function(a, b){ return a.han < b.han ? -1 : (a.han > b.han ? 1 : 0); });
   return out;
 }
-// ghi 1 khoản định kỳ vào Sổ tay. Ngày ghi = ngày đến hạn; nếu ngày đó đã nằm trước mốc
-// khóa sổ (không còn tính vào số dư) thì ghi vào hôm nay để tiền không biến mất khỏi số dư.
+// ngày dinhKyGhi sẽ ghi: ngày đến hạn; hạn nằm trước mốc khóa sổ (không còn tính vào số dư) thì hôm nay;
+// CHƯA tới hạn (ghi sớm vì đã trả / nhận trước) thì hôm nay, không ghi vào ngày tương lai
+function dinhKyNgayGhi(dk, mk, homNay){
+  var han = ngayTraCuaKy(mk, dk.ngay);
+  var start = state.data.settings.ngayBatDau || '';
+  if (han > homNay) return homNay;
+  return (!start || han >= start) ? han : homNay;
+}
+// ghi 1 khoản định kỳ vào Sổ tay, vào ngày dinhKyNgayGhi.
 // Trả về {date, iid, note} để hoàn tác được; null nếu không ghi được.
 // tien (tuỳ chọn): số tiền thật của kỳ này nếu khác số tiền mẫu; mẫu không bị đổi
 function dinhKyGhi(dk, mk, homNay, tien){
   tien = tien > 0 ? tien : dinhKySoTien(dk, mk);
-  var han = ngayTraCuaKy(mk, dk.ngay);
-  var start = state.data.settings.ngayBatDau || '';
-  var date = (!start || han >= start) ? han : homNay;
+  var date = dinhKyNgayGhi(dk, mk, homNay);
   var it = entryAddItem(date, dk.kind, dk.catId, tien, dk.ghiChu || dk.ten, dk.walletId);
   if (!it) return null;
   it.dkId = dk.id; it.dkMk = mk;

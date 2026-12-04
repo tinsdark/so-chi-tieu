@@ -1960,6 +1960,17 @@ test('dinhKyGhi: ngày đến hạn trước mốc khóa sổ thì ghi vào hôm
   var r = ctx.dinhKyGhi(ctx.state.data.dinhKy[0], '2026-10', '2026-10-12');
   eq(r.date, '2026-10-12', 'không ghi vào 05/10 (đã khóa sổ)');
 });
+test('dinhKyGhi: ghi SỚM (chưa tới hạn) thì ghi vào hôm nay, vẫn mang dkId nên tới hạn không nhắc lại', function(){
+  loadData(dataDinhKy());
+  var dk = ctx.state.data.dinhKy[0];
+  eq(ctx.dinhKyNgayGhi(dk, '2026-10', '2026-10-03'), '2026-10-03', 'hạn 05/10, hôm nay 03/10');
+  eq(ctx.dinhKyNgayGhi(dk, '2026-10', '2026-10-07'), '2026-10-05', 'đã tới hạn thì vẫn ghi vào ngày hạn');
+  var r = ctx.dinhKyGhi(dk, '2026-10', '2026-10-03');
+  eq(r.date, '2026-10-03'); eq(ctx.state.data.journal['2026-10-05'], undefined, 'không ghi vào ngày tương lai');
+  eq(ctx.entryItems(ctx.state.data.journal['2026-10-03'])[0].dkId, 'k1');
+  eq(ctx.dinhKyDenHan('2026-10-05').filter(function(x){ return x.dk.id === 'k1'; }).length, 0, 'tới hạn không hỏi lại');
+  eq(ctx.dinhKyChuaGhiThang('2026-10', 'thu', 'luong'), 0, 'dự kiến không cộng thêm lần nữa');
+});
 
 test('bỏ qua tháng: hết nhắc tháng đó nhưng tháng sau vẫn nhắc', function(){
   loadData(dataDinhKy());
@@ -2246,6 +2257,24 @@ test('Định kỳ: bấm "Ghi vào Sổ tay" lấy số tiền trong ô (sửa 
   voiDom({ dk_tien_k1: { value: '' } }, {}, function(){ ctx.handleSoTayAction('dkGhi', el()); });
   eq(ctx.state.data.journal['2026-10-05'].thu.luong, 10000000, 'ô trống thì dùng số mẫu');
   setToday('2026-10-01');
+});
+test('Định kỳ chưa tới hạn: bình thường không hiện ở Sổ tay; mở từ chuông thì hiện đúng khoản đó, "Ghi hôm nay" ghi vào hôm nay', function(){
+  loadData(dataDinhKy()); setToday('2026-10-03'); ctx.state.dkSom = null;
+  eq(ctx.dinhKyDenHanHtml(), '', 'chưa có khoản tới hạn: không có thẻ');
+  ctx.state.dkSom = 'k1|2026-10';
+  var h = ctx.dinhKyDenHanHtml();
+  ok(h.indexOf('Khoản định kỳ sắp tới') > 0 && h.indexOf('>Ghi hôm nay<') > 0 && h.indexOf('chưa tới hạn') > 0, 'thẻ sắp tới, nút Ghi hôm nay');
+  ok(h.indexOf('id="dk_tien_k1"') > 0 && h.indexOf('id="dk_tien_k2"') < 0, 'chỉ đúng khoản được mở');
+  voiDom({ dk_tien_k1: { value: '' } }, {}, function(){ ctx.handleSoTayAction('dkGhi', elAct({ 'data-id': 'k1', 'data-mk': '2026-10' })); });
+  eq(ctx.state.data.journal['2026-10-03'].thu.luong, 10000000, 'ghi vào hôm nay'); eq(ctx.state.dkSom, null, 'ghi xong thì thôi hiện');
+  eq(ctx.dinhKyDenHanHtml(), '', 'đã ghi: hết thẻ');
+  // tới hạn khoản khác + mở khoản sắp tới: huy hiệu chỉ đếm khoản tới hạn
+  loadData(dataDinhKy()); setToday('2026-10-05');
+  ctx.state.data.dinhKy[1].ngay = 8; ctx.state.dkSom = 'k2|2026-10';
+  h = ctx.dinhKyDenHanHtml();
+  ok(h.indexOf('Khoản định kỳ đến hạn <span class="hm-badge over">1</span>') > 0, 'huy hiệu = 1 khoản tới hạn');
+  ok(h.indexOf('>Ghi vào Sổ tay<') > 0 && h.indexOf('>Ghi hôm nay<') > 0, 'khoản tới hạn và khoản ghi sớm cùng thẻ');
+  ctx.state.dkSom = null; setToday('2026-10-01');
 });
 function oNhap(cat, value, lock){
   return { value: value, getAttribute: function(a){ return a === 'data-cat' ? cat : (a === 'data-lock' ? String(lock || 0) : null); } };
@@ -6204,7 +6233,8 @@ test('cbDi: nhảy đúng tab và đặt đúng trạng thái; cbXong tắt nh�
   di({ loai: 'bh', id: 'd1' }); eq(tab, 'congcu'); eq(ctx.state.ccTrang, 'dodac'); eq(ctx.state.ccForm.id, 'd1');
   di({ loai: 'mm', id: 'm1' }); eq(ctx.state.ccTrang, 'muonmua'); di({ loai: 'lh', id: 'h1' }); eq(ctx.state.ccTrang, 'loihua'); eq(ctx.state.ccForm.loai, 'lh');
   di({ loai: 'hm' }); eq(tab, 'baocao'); di({ loai: 'tk', mk: '2026-09' }); eq(ctx.state.soTayMonth, '2026-09');
-  di({ loai: 'dk' }); eq(tab, 'sotay'); di({ loai: 'cat', kind: 'thu', id: 'luong' }); eq(tab, 'sotay');
+  di({ loai: 'dk' }); eq(tab, 'sotay'); eq(ctx.state.dkSom, null, 'tới hạn: không cần mở thêm');
+  di({ loai: 'dk', id: 'k1', mk: '2026-10', som: true }); eq(tab, 'sotay'); eq(ctx.state.dkSom, 'k1|2026-10', 'sắp tới: thẻ Sổ tay hiện thêm khoản này'); ctx.state.dkSom = null; di({ loai: 'cat', kind: 'thu', id: 'luong' }); eq(tab, 'sotay');
   ctx.state.dmForm = null; ctx.state.ccForm = null; ctx.state.ccTrang = ''; ctx.chuyenTab = cu;
   setToday('2026-10-14'); hanData(20, 0); ctx.cbDanhSachHtml();
   var tt = [], t0 = ctx.toast; ctx.toast = function(m, o){ tt.push(o); };
@@ -6463,7 +6493,7 @@ test('Chia hóa đơn: nhãn gắn vào phần của mình ở Sổ tay (khoản
 });
 test('Định kỳ "Ghi vào Sổ tay": vượt lời hứa thì hỏi; không vi phạm thì ghi thẳng', function(){
   dataCanhBao(function(d){ d.dinhKy = [{ id: 'dk1', ten: 'Ăn trưa', kind: 'chi', catId: 'an', soTien: 40000, ngay: 12, bat: true, bo: [] }, { id: 'dk2', ten: 'Xăng', kind: 'chi', catId: 'xang', soTien: 40000, ngay: 12, bat: true, bo: [] }]; });
-  xacNhanGia(); hoi.n = 0; hoi.traLoi = false;
+  setToday('2026-10-12'); xacNhanGia(); hoi.n = 0; hoi.traLoi = false;
   var gh = function(id){ ctx.handleSoTayAction('dkGhi', elAct({ 'data-id': id, 'data-mk': '2026-10' })); };
   gh('dk1'); eq(hoi.n, 1); eq(ctx.state.data.journal['2026-10-12'], undefined, 'Quay lại: chưa ghi');
   hoi.traLoi = true; gh('dk1'); ok(ctx.state.data.journal['2026-10-12'], 'Vẫn ghi: ghi'); 
