@@ -207,7 +207,7 @@ function dauTuPhanTich(homNay, d){
    ky = 0: từ ngày mở; ky = N: N ngày gần nhất nhưng KHÔNG lùi qua ngày mở (khoản mới mở thì kỳ ngắn hơn N). khoanId rỗng = mọi khoản: bắt đầu từ ngày mở SỚM NHẤT
    (ngày mở = ngày mở khoản hoặc ngày có lần ghi đầu tiên, lấy ngày sớm hơn). Trả
    { ky, soNgay, tu, den, tuMo, denLaHomNay, khoan, ngay:[{ngay,von,thu,lai(lũy kế tới cuối ngày)}], von, thu, rong (thu − vốn của kỳ), homNay:{von,thu} (ngày cuối của kỳ), laiDau (lũy kế trước kỳ), laiCuoi,
-     ngayCoPhatSinh, ngayThuNhieuNhat:{ngay,thu}|null, thuTBNgay (thu về TB mỗi ngày của khoản đang chạy trong kỳ), thuDangKy, ngayHoaVon (ước số ngày nữa; null nếu không ước được), conKet }
+     ngayCoPhatSinh, ngayThuNhieuNhat:{ngay,thu}|null, thuTBNgay (thu về của khoản đang chạy ÷ soNgayDang), thuDangKy, tuDang / soNgayDang (từ ngày mở sớm nhất của khoản đang chạy, không trước tu, tới den), ngayHoaVon (ước số ngày nữa; null nếu không ước được), conKet }
    Cần theongay.js (tnNgayCong), loihua.js (lhSoNgay). Ngày sau hôm nay không tính. */
 function dauTuPhanTichNgay(homNay, ky, d, khoanId){
   d = d || state.data; homNay = homNay || todayStr(); ky = Math.max(0, Math.round(num(ky)) || 0);
@@ -235,6 +235,10 @@ function dauTuPhanTichNgay(homNay, ky, d, khoanId){
   if (tuMo > den) tuMo = den;
   var tu = tuMo;
   if (ky > 0){ var lui = tnNgayCong(den, -(ky - 1)); if (lui > tu) tu = lui; }
+  // nhịp thu về chỉ của khoản đang chạy nên chia theo số ngày các khoản đó đã chạy trong kỳ, không theo cả kỳ (kỳ có thể bắt đầu từ ngày mở của khoản đã đóng)
+  var tuDang = '';
+  ds.forEach(function(x){ if (x.dong) return; var mo = dau[x.id] && dau[x.id] < x.ngayMo ? dau[x.id] : x.ngayMo; if (!tuDang || mo < tuDang) tuDang = mo; });
+  if (!tuDang || tuDang < tu) tuDang = tu; if (tuDang > den) tuDang = den;
   var soNgay = lhSoNgay(tu, den) + 1, bang = {}, laiDau = 0, laiCuoi = 0, rongK = {};
   refs.forEach(function(r){
     if (r.ngay > den) return;
@@ -244,7 +248,7 @@ function dauTuPhanTichNgay(homNay, ky, d, khoanId){
     b.von += r.von; b.thu += r.thu; if (dang[r.id]) b.thuDang += r.thu;
   });
   var out = { ky: ky, soNgay: soNgay, tu: tu, den: den, tuMo: tuMo, denLaHomNay: den === homNay, khoan: khoanId || '', ngay: [], von: 0, thu: 0, rong: 0, homNay: { von: 0, thu: 0 }, laiDau: laiDau, laiCuoi: laiCuoi,
-              ngayCoPhatSinh: 0, ngayThuNhieuNhat: null, thuTBNgay: 0, thuDangKy: 0, ngayHoaVon: null, conKet: 0 }, cum = laiDau, thuDangKy = 0;
+              ngayCoPhatSinh: 0, ngayThuNhieuNhat: null, thuTBNgay: 0, thuDangKy: 0, ngayHoaVon: null, conKet: 0, tuDang: tuDang, soNgayDang: lhSoNgay(tuDang, den) + 1 }, cum = laiDau, thuDangKy = 0;
   Object.keys(rongK).forEach(function(id){ if (dang[id] && rongK[id] < 0) out.conKet += -rongK[id]; });      // còn kẹt: khoản đang chạy còn lỗ, tới hết ngày cuối
   for (var i = 0; i < soNgay; i++){
     var ng = tnNgayCong(tu, i), b = bang[ng] || { von: 0, thu: 0, thuDang: 0 };
@@ -255,7 +259,7 @@ function dauTuPhanTichNgay(homNay, ky, d, khoanId){
   }
   out.rong = out.thu - out.von;
   out.homNay = { von: out.ngay[soNgay - 1].von, thu: out.ngay[soNgay - 1].thu };
-  out.thuTBNgay = thuDangKy / soNgay; out.thuDangKy = thuDangKy;
+  out.thuTBNgay = thuDangKy / out.soNgayDang; out.thuDangKy = thuDangKy;
   if (out.conKet > 0.5 && out.thuTBNgay > 0) out.ngayHoaVon = Math.ceil(out.conKet / out.thuTBNgay);
   return out;
 }
@@ -463,7 +467,7 @@ function dtTabPhanTichHtml(){
   if (pn){
     ds.push({ ten: 'Ròng của ' + pn.soNgay + ' ngày', ct: 'Tổng thu về − tổng bỏ vốn trong kỳ đang xem (' + (pn.ky === 0 ? 'từ ngày mở khoản' : pn.ky + ' ngày gần nhất') + ').', pt: ptCong([pn.thu, -pn.von], pn.rong) });
     ds.push({ ten: 'Lãi / lỗ lũy kế theo ngày', ct: 'Lãi / lỗ trước kỳ cộng dồn thu về − bỏ vốn từng ngày. Ngày cuối bằng tổng lãi / lỗ hiện tại.', pt: ptCong([pn.laiDau, pn.rong], pn.laiCuoi) });
-    ds.push({ ten: 'Thu về trung bình mỗi ngày', ct: 'Tiền thu về của các khoản đang chạy trong kỳ ÷ số ngày của kỳ tính từ ngày mở (ngày không thu về vẫn tính là 0).', pt: soGt(pn.thuDangKy) + ' ÷ ' + pn.soNgay + ' = ' + soGt(pn.thuTBNgay) });
+    ds.push({ ten: 'Thu về trung bình mỗi ngày', ct: 'Tiền thu về của các khoản đang chạy trong kỳ ÷ số ngày các khoản đó đã chạy trong kỳ (từ ' + ngayVN(pn.tuDang) + ' tới ' + ngayVN(pn.den) + '; ngày không thu về vẫn tính là 0). Khoản đã đóng không tính cả tiền lẫn ngày.', pt: soGt(pn.thuDangKy) + ' ÷ ' + pn.soNgayDang + ' = ' + soGt(pn.thuTBNgay) });
     if (pn.ngayHoaVon != null) ds.push({ ten: 'Ước số ngày hòa vốn', ct: 'Số còn cần thu về ÷ thu về trung bình mỗi ngày, làm tròn lên. Chỉ là ước lượng thô, tiền thu về thường không đều.', pt: soGt(pn.conKet) + ' ÷ ' + soGt(pn.thuTBNgay) + ' → ' + pn.ngayHoaVon + ' ngày' });
   }
   return h + giaiThichSo(ds, 'Cách tính các số này');

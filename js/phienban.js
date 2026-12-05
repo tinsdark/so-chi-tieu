@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.05', ngay: '2026-12-05', ten: 'Đầu tư: sửa thu về trung bình mỗi ngày',
+    muc: ['Phân tích theo ngày, "Thu về trung bình mỗi ngày (khoản đang chạy)" trước đây lấy tiền thu về của khoản đang chạy chia cho cả kỳ, kể cả những ngày chỉ có khoản đã đóng, nên ra thấp hơn thực tế. Giờ chỉ chia cho số ngày các khoản đang chạy đã chạy trong kỳ. Ước số ngày hòa vốn đi theo số mới.']},
   { ban: '2026.12.04', ngay: '2026-12-04', ten: 'Ghi sớm khoản định kỳ chưa tới hạn',
     muc: ['Đã trả (hoặc nhận) một khoản định kỳ trước hạn, ví dụ tiền gửi xe hạn 05/12 mà nộp ngày 04/12: bấm khoản đó trong chuông thông báo, thẻ định kỳ ở Sổ tay hiện khoản này với nút "Ghi hôm nay". Khoản được ghi vào hôm nay và tới hạn không bị hỏi lại.',
           'Không mở từ chuông thì Sổ tay vẫn chỉ hiện các khoản đã tới hạn như trước.']},

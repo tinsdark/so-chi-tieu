@@ -8149,9 +8149,10 @@ test('Đầu tư (phân tích theo ngày): giao diện Từ ngày mở / 30 / 90
   ok(h.indexOf('data-act="dtKy" data-v="0">Từ ngày mở') > 0 && h.indexOf('data-act="dtKy" data-v="30">30 ngày') > 0 && h.indexOf('data-act="dtKy" data-v="90">90 ngày') > 0 && h.indexOf('data-v="14"') < 0, 'nút: Từ ngày mở / 30 / 90 ngày');
   ok(h.indexOf('aria-label="Khoản xem theo ngày"') > 0 && h.indexOf('>Mọi khoản<') > 0, 'có 2 khoản thì có chọn khoản');
   ok(h.indexOf('Lãi / lỗ lũy kế theo tháng') < 0, 'theo ngày thì không vẽ biểu đồ theo tháng');
-  // nhịp thu về chỉ tính khoản ĐANG CHẠY (Quỹ A: 4tr trong 47 ngày); 5tr của Vàng (đã đóng) không tính
-  var p = ctx.dauTuPhanTichNgay('2026-11-16', 0); near(p.thuTBNgay, 4000000 / 47, 0.01); eq(p.thu, 9000000, 'tổng thu về của kỳ gồm cả khoản đã đóng');
-  eq(p.conKet, 6000000); eq(p.ngayHoaVon, 71, '6tr ÷ (4tr/47) = 70,5 → 71'); ok(h.indexOf('khoảng 71 ngày nữa') > 0, 'ước hòa vốn theo ngày');
+  // nhịp thu về chỉ tính khoản ĐANG CHẠY, cả tiền lẫn ngày: Quỹ A 4tr ÷ 28 ngày (20/10 → 16/11), KHÔNG ÷ 47 ngày của kỳ (kỳ bắt đầu từ ngày mở của Vàng đã đóng)
+  var p = ctx.dauTuPhanTichNgay('2026-11-16', 0); eq(p.soNgay, 47); eq(p.tuDang, '2026-10-20'); eq(p.soNgayDang, 28); near(p.thuTBNgay, 4000000 / 28, 0.01); eq(p.thu, 9000000, 'tổng thu về của kỳ gồm cả khoản đã đóng');
+  eq(p.conKet, 6000000); eq(p.ngayHoaVon, 42, '6tr ÷ (4tr/28) = 42'); ok(h.indexOf('khoảng 42 ngày nữa') > 0, 'ước hòa vốn theo ngày'); ok(h.indexOf('4.000.000 ÷ 28') > 0, 'cách tính chia 28 ngày');
+  var p90 = ctx.dauTuPhanTichNgay('2026-11-16', 7); eq(p90.tuDang, '2026-11-10', 'kỳ 7 ngày: ngày của khoản đang chạy không lùi qua đầu kỳ'); eq(p90.soNgayDang, 7);
   ok(h.indexOf('Ròng của kỳ') > 0, 'có cách tính ròng của kỳ'); eq(kiemPhepCong(h).loi.join(' | '), ''); ok(h.indexOf('undefined') < 0 && h.indexOf('NaN') < 0, 'không lộ undefined / NaN');
   // chọn một khoản: bắt đầu từ ngày mở của khoản đó; khoản đã đóng tới ngày đóng
   ch('dtKhoanNgay', { 'data-id': a.id }); h = ctx.dtPageHtml(); ok(h.indexOf('Từ ngày mở 20/10/2026 → hôm nay · 28 ngày') > 0, 'Quỹ A: từ 20/10');
