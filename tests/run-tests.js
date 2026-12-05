@@ -8150,9 +8150,11 @@ test('Đầu tư (phân tích theo ngày): giao diện Từ ngày mở / 30 / 90
   ok(h.indexOf('aria-label="Khoản xem theo ngày"') > 0 && h.indexOf('>Mọi khoản<') > 0, 'có 2 khoản thì có chọn khoản');
   ok(h.indexOf('Lãi / lỗ lũy kế theo tháng') < 0, 'theo ngày thì không vẽ biểu đồ theo tháng');
   // nhịp thu về chỉ tính khoản ĐANG CHẠY, cả tiền lẫn ngày: Quỹ A 4tr ÷ 28 ngày (20/10 → 16/11), KHÔNG ÷ 47 ngày của kỳ (kỳ bắt đầu từ ngày mở của Vàng đã đóng)
-  var p = ctx.dauTuPhanTichNgay('2026-11-16', 0); eq(p.soNgay, 47); eq(p.tuDang, '2026-10-20'); eq(p.soNgayDang, 28); near(p.thuTBNgay, 4000000 / 28, 0.01); eq(p.thu, 9000000, 'tổng thu về của kỳ gồm cả khoản đã đóng');
-  eq(p.conKet, 6000000); eq(p.ngayHoaVon, 42, '6tr ÷ (4tr/28) = 42'); ok(h.indexOf('khoảng 42 ngày nữa') > 0, 'ước hòa vốn theo ngày'); ok(h.indexOf('4.000.000 ÷ 28') > 0, 'cách tính chia 28 ngày');
-  var p90 = ctx.dauTuPhanTichNgay('2026-11-16', 7); eq(p90.tuDang, '2026-11-10', 'kỳ 7 ngày: ngày của khoản đang chạy không lùi qua đầu kỳ'); eq(p90.soNgayDang, 7);
+  var p = ctx.dauTuPhanTichNgay('2026-11-16', 0); eq(p.soNgay, 47); eq(p.nhipKhoan.length, 1, 'chỉ Quỹ A đang chạy'); eq(p.nhipKhoan[0].soNgay, 28); near(p.thuTBNgay, 4000000 / 28, 0.01); eq(p.thu, 9000000, 'tổng thu về của kỳ gồm cả khoản đã đóng');
+  near(p.thuTBKy, 9000000 / 47, 0.01, 'TB của kỳ: mọi khoản ÷ cả kỳ'); near(p.rongTBKy, -3000000 / 47, 0.01);
+  ok(h.indexOf('Thu về trung bình mỗi ngày của kỳ (mọi khoản)') > 0 && h.indexOf('Ròng trung bình mỗi ngày của kỳ (mọi khoản)') > 0 && h.indexOf('thu về 9.000.000 ÷ 47 = 191.489') > 0 && h.indexOf('ròng −3.000.000 ÷ 47 = −63.830') > 0, 'TB của kỳ có cả thu về và ròng');
+  eq(p.conKet, 6000000); eq(p.ngayHoaVon, 42, '6tr ÷ (4tr/28) = 42'); ok(h.indexOf('khoảng 42 ngày nữa') > 0, 'ước hòa vốn theo ngày'); ok(h.indexOf('Quỹ A: 4.000.000 ÷ 28 = 142.857') > 0, 'cách tính chia 28 ngày');
+  var p7 = ctx.dauTuPhanTichNgay('2026-11-16', 7); eq(p7.nhipKhoan[0].soNgay, 7, 'kỳ 7 ngày: ngày của khoản đang chạy không lùi qua đầu kỳ'); near(p7.thuTBNgay, 3000000 / 7, 0.01);
   ok(h.indexOf('Ròng của kỳ') > 0, 'có cách tính ròng của kỳ'); eq(kiemPhepCong(h).loi.join(' | '), ''); ok(h.indexOf('undefined') < 0 && h.indexOf('NaN') < 0, 'không lộ undefined / NaN');
   // chọn một khoản: bắt đầu từ ngày mở của khoản đó; khoản đã đóng tới ngày đóng
   ch('dtKhoanNgay', { 'data-id': a.id }); h = ctx.dtPageHtml(); ok(h.indexOf('Từ ngày mở 20/10/2026 → hôm nay · 28 ngày') > 0, 'Quỹ A: từ 20/10');
@@ -8168,6 +8170,29 @@ test('Đầu tư (phân tích theo ngày): giao diện Từ ngày mở / 30 / 90
   ctx.state.dtKy = 30; setToday('2026-12-30'); h = ctx.dtPageHtml();
   ok(h.indexOf('chưa thu về đồng nào') > 0 && h.indexOf('NaN') < 0 && h.indexOf('undefined') < 0, 'kỳ trống');
   ctx.state.dtTab = 'ds'; ctx.state.dtDonVi = 'thang'; ctx.state.dtKy = 0; ctx.state.dtKhoanNgay = ''; setToday('2026-10-01');
+});
+
+test('Đầu tư (phân tích theo ngày): nhịp = cộng nhịp riêng từng khoản đang chạy; hòa vốn từng khoản lỗ theo nhịp của chính nó, khoản lãi không bù', function(){
+  loadData(baseData({ settings: { soDuDauKy: 90000000, ngayBatDau: '2026-06-01', thangBatDauDuTru: '2026-06' } })); setToday('2026-11-16');
+  var a = ctx.dauTuThem('Lãi', '2026-11-01'), b = ctx.dauTuThem('Lỗ mới', '2026-11-11'), dd = ctx.dauTuThem('Lỗ cũ', '2026-11-06');
+  ctx.dauTuBoVon(a.id, '2026-11-01', 10000000); ctx.dauTuThuVe(a.id, '2026-11-05', 20000000);       // 20tr ÷ 16 ngày = 1.250.000/ngày, đang lãi
+  ctx.dauTuBoVon(b.id, '2026-11-11', 6000000); ctx.dauTuThuVe(b.id, '2026-11-12', 1000000);          // 1tr ÷ 6 ngày, còn lỗ 5tr → 30 ngày
+  ctx.dauTuBoVon(dd.id, '2026-11-06', 3000000); ctx.dauTuThuVe(dd.id, '2026-11-07', 1000000);        // 1tr ÷ 11 ngày, còn lỗ 2tr → 22 ngày
+  var p = ctx.dauTuPhanTichNgay('2026-11-16', 0);
+  eq(p.nhipKhoan.map(function(k){ return k.soNgay; }).join(','), '16,6,11', 'mỗi khoản tính từ ngày mở của chính nó');
+  near(p.thuTBNgay, 20000000 / 16 + 1000000 / 6 + 1000000 / 11, 0.01, 'nhịp = cộng nhịp từng khoản');
+  eq(p.conKet, 7000000); eq(p.hoaVon.length, 2, 'chỉ khoản đang lỗ'); eq(p.hoaVon[0].ngay, 30); eq(p.hoaVon[1].ngay, 22);
+  eq(p.ngayHoaVon, 30, 'lấy khoản lâu nhất, KHÔNG chia 7tr cho cả nhịp của khoản đang lãi (ra 5 ngày)'); eq(p.hoaVonLau, 'Lỗ mới');
+  ctx.state.dtTab = 'pt'; ctx.state.dtDonVi = 'ngay'; ctx.state.dtKy = 0; ctx.state.dtKhoanNgay = ''; var h = ctx.dtPageHtml();
+  ok(h.indexOf('khoảng 30 ngày nữa') > 0 && h.indexOf('(lâu nhất: Lỗ mới)') > 0, 'hiện khoản lâu nhất');
+  ok(h.indexOf('cộng: 1.250.000 + 166.667 + 90.909 = 1.507.576') > 0, 'cách tính có cộng nhịp từng khoản');
+  ok(h.indexOf('Lỗ mới: 5.000.000 ÷ 166.667 → 30 ngày') > 0 && h.indexOf('Lỗ cũ: 2.000.000 ÷ 90.909 → 22 ngày') > 0, 'cách tính hòa vốn từng khoản');
+  eq(kiemPhepCong(h).loi.join(' | '), ''); ok(h.indexOf('NaN') < 0 && h.indexOf('undefined') < 0);
+  // một khoản lỗ chưa thu về đồng nào: không ước được, nói rõ khoản nào
+  var c = ctx.dauTuThem('Chưa thu', '2026-11-10'); ctx.dauTuBoVon(c.id, '2026-11-10', 2000000);
+  p = ctx.dauTuPhanTichNgay('2026-11-16', 0); eq(p.ngayHoaVon, null); h = ctx.dtPageHtml();
+  ok(h.indexOf('Chưa thu chưa thu về đồng nào nên chưa ước được') > 0 && h.indexOf('ngày nữa') < 0, 'không đưa ra số ngày khi có khoản chưa ước được');
+  ctx.state.dtTab = 'ds'; ctx.state.dtDonVi = 'thang'; setToday('2026-10-01');
 });
 
 test('Đầu tư (phân tích theo tháng): bắt đầu từ tháng MỞ khoản, kể cả khi lần ghi đầu tiên ở tháng sau', function(){
