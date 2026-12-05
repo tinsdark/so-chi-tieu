@@ -142,8 +142,9 @@ function dauTuLichSu(id, d){
 
 /* PHÂN TÍCH (dashboard ở trang Đầu tư): chỉ đọc dòng tiền đã ghi, không định giá. Hàm thuần để test.
    Trả { tong:{von,thu,lai,thuLai (thu ÷ vốn, null nếu chưa bỏ vốn)}, dem:{tong,dang,dong,lai,lo,hoa}, khoan:[{id,ten,dong,von,thu,lai,thuLai,tt,ngayDau,lanCuoi,soNgay,conKet}],
-          thang:[{mk,von,thu,lai(lũy kế tới cuối tháng)}] (tối đa 36 tháng gần nhất), conKet, thuTB (thu về TB/tháng của các khoản đang chạy, 3 tháng trọn gần nhất; null nếu < 2 tháng),
-          thangHoaVon (ước số tháng nữa để thu đủ vốn còn kẹt; null nếu không ước được), tot, te (khoản lãi nhất / lỗ nhất), lau (khoản đang chạy còn lỗ, lâu chưa có lần ghi nào) } */
+          thang:[{mk,von,thu,lai(lũy kế tới cuối tháng)}] (tối đa 36 tháng gần nhất), conKet, thuTB (nhịp thu về / tháng = cộng nhịp từng khoản đang chạy trong 3 tháng trọn gần nhất; null nếu < 2 tháng trọn),
+          nhipKhoan:[{id,ten,thu,soThang,nhip}] (soThang = số tháng trọn của cửa sổ từ tháng mở khoản), hoaVon:[{id,ten,conKet,nhip,thang|null}] (từng khoản đang chạy còn lỗ, theo nhịp CHÍNH nó),
+          thangHoaVon (khoản lâu nhất; null nếu có khoản chưa ước được), hoaVonLau, tot, te (khoản lãi nhất / lỗ nhất), lau (khoản đang chạy còn lỗ, lâu chưa có lần ghi nào) } */
 function dauTuPhanTich(homNay, d){
   d = d || state.data; homNay = homNay || todayStr();
   var ds = d.dauTu || [], byId = {}, refs = [];
@@ -158,7 +159,7 @@ function dauTuPhanTich(homNay, d){
       refs.push({ id: r.loanId, ngay: date, von: r.loai === 'dauTuVon' ? v : 0, thu: r.loai === 'dauTuThu' ? v : 0 });
     });
   });
-  var out = { tong: { von: 0, thu: 0, lai: 0, thuLai: null }, dem: { tong: ds.length, dang: 0, dong: 0, lai: 0, lo: 0, hoa: 0 }, khoan: [], thang: [], conKet: 0, thuTB: null, thangHoaVon: null, tot: null, te: null, lau: null };
+  var out = { tong: { von: 0, thu: 0, lai: 0, thuLai: null }, dem: { tong: ds.length, dang: 0, dong: 0, lai: 0, lo: 0, hoa: 0 }, khoan: [], thang: [], conKet: 0, thuTB: null, nhipKhoan: [], hoaVon: [], thangHoaVon: null, hoaVonLau: '', tot: null, te: null, lau: null };
   ds.forEach(function(x){
     var b = byId[x.id], lai = b.thu - b.von, tt = (b.von <= 0 && b.thu <= 0) ? 'chua' : (Math.abs(lai) < 0.5 ? 'hoa' : (lai < 0 ? 'lo' : 'lai'));
     var den = x.dong ? (x.ngayDong || homNay) : homNay;
@@ -194,9 +195,27 @@ function dauTuPhanTich(homNay, d){
     }
     var tron = out.thang.filter(function(t){ return t.mk < monthKey(homNay); }).slice(-3);
     if (tron.length >= 2){
-      var sum = 0; tron.forEach(function(t){ sum += t.thuDang; });
-      out.thuTB = sum / tron.length; out.soThangTB = tron.length; out.sumTB = sum;
-      if (out.conKet > 0 && out.thuTB > 0) out.thangHoaVon = Math.ceil(out.conKet / out.thuTB);
+      // nhịp từng khoản đang chạy: thu về trong các tháng trọn của cửa sổ, tính từ tháng mở khoản ÷ số tháng đó; nhịp chung = cộng lại
+      var mkTron = tron.map(function(t){ return t.mk; }), nhipId = {};
+      out.thuTB = 0; out.soThangTB = tron.length;
+      ds.forEach(function(x){
+        if (x.dong) return;
+        var b = byId[x.id], mo = b.ngayDau && (!x.ngayMo || b.ngayDau < x.ngayMo) ? b.ngayDau : x.ngayMo, mkMo = mo ? monthKey(mo) : mkTron[0];
+        var thg = mkTron.filter(function(mk){ return mk >= mkMo; }), thu = 0;
+        refs.forEach(function(r){ if (r.id === x.id && thg.indexOf(monthKey(r.ngay)) >= 0) thu += r.thu; });
+        var k = { id: x.id, ten: x.ten, thu: thu, soThang: thg.length, nhip: thg.length ? thu / thg.length : 0 };
+        out.nhipKhoan.push(k); nhipId[x.id] = k.nhip; out.thuTB += k.nhip;
+      });
+      // hòa vốn: từng khoản đang chạy còn lỗ, theo nhịp của chính nó (khoản đang lãi không bù cho khoản đang lỗ); lấy khoản lâu nhất
+      out.khoan.forEach(function(k){
+        if (!(k.conKet > 0.5)) return;
+        var nh = nhipId[k.id] || 0;
+        out.hoaVon.push({ id: k.id, ten: k.ten, conKet: k.conKet, nhip: nh, thang: nh > 0 ? Math.ceil(k.conKet / nh) : null });
+      });
+      if (out.hoaVon.length && out.hoaVon.every(function(k){ return k.thang != null; })){
+        var lau = out.hoaVon.reduce(function(a, k){ return k.thang > a.thang ? k : a; });
+        out.thangHoaVon = lau.thang; out.hoaVonLau = lau.ten;
+      }
     }
     out.thang = out.thang.slice(-36);
   }
@@ -426,8 +445,8 @@ function dtTabPhanTichHtml(){
   // vốn còn kẹt + ước hòa vốn (chỉ khoản đang chạy còn lỗ)
   if (p.conKet > 0.5){
     h += '<div class="dm-sub" style="margin-top:14px"><b>Để hòa vốn</b></div><div class="cc-r"><span>Còn cần thu về thêm (khoản đang chạy)</span><b class="chi">' + fmt(Math.round(p.conKet)) + '</b></div>';
-    if (p.thangHoaVon != null) h += '<div class="cc-r"><span>Nếu giữ nhịp thu về ' + fmt(Math.round(p.thuTB)) + '/tháng</span><b>khoảng ' + p.thangHoaVon + ' tháng nữa</b></div>';
-    else h += '<div class="vn-sub">' + (p.thuTB == null ? 'Chưa đủ 2 tháng trọn có dữ liệu để ước thời gian hòa vốn.' : 'Các tháng gần đây chưa thu về khoản nào nên chưa ước được thời gian hòa vốn.') + '</div>';
+    if (p.thangHoaVon != null) h += '<div class="cc-r"><span>Nếu giữ nhịp thu về ' + fmt(Math.round(p.thuTB)) + '/tháng' + (p.hoaVon.length > 1 ? ' (lâu nhất: ' + esc(p.hoaVonLau) + ')' : '') + '</span><b>khoảng ' + p.thangHoaVon + ' tháng nữa</b></div>';
+    else h += '<div class="vn-sub">' + (p.thuTB == null ? 'Chưa đủ 2 tháng trọn có dữ liệu để ước thời gian hòa vốn.' : p.hoaVon.filter(function(k){ return k.thang == null; }).map(function(k){ return esc(k.ten); }).join(', ') + ' chưa thu về đồng nào trong các tháng trọn gần đây nên chưa ước được thời gian hòa vốn.') + '</div>';
   }
   // chọn cách xem: theo tháng / theo ngày
   h += '<div class="dm-sub" style="margin-top:14px"><b>Xem theo</b></div><div class="qa-chips" role="group" aria-label="Xem theo">'
@@ -479,8 +498,14 @@ function dtTabPhanTichHtml(){
     var cg = p.khoan.filter(function(k){ return k.conKet > 0; });
     ds.push({ ten: 'Còn cần thu về thêm', ct: 'Cộng, với từng khoản đang chạy còn lỗ: vốn đã bỏ − tiền đã thu về.',
       pt: cg.slice(0, 4).map(function(k){ return soGt(k.von) + ' − ' + soGt(k.thu) + ' = ' + soGt(k.conKet); }).join(' · ') + (cg.length > 4 ? ' · ...' : '') });
-    if (p.thangHoaVon != null) ds.push({ ten: 'Ước số tháng hòa vốn', ct: 'Số còn cần thu về ÷ thu về trung bình mỗi tháng (các khoản đang chạy, ' + p.soThangTB + ' tháng trọn gần nhất), làm tròn lên. Chỉ là ước lượng thô, tiền thu về mỗi tháng thường không đều.',
-      pt: soGt(p.conKet) + ' ÷ ' + soGt(p.thuTB) + ' (' + soGt(p.sumTB) + ' ÷ ' + p.soThangTB + ') → ' + p.thangHoaVon + ' tháng' });
+    if (p.thuTB != null && p.nhipKhoan.length){
+      var nhR = p.nhipKhoan.map(function(k){ return Math.round(k.nhip); });
+      ds.push({ ten: 'Nhịp thu về mỗi tháng', ct: 'Với từng khoản đang chạy: tiền thu về trong ' + p.soThangTB + ' tháng trọn gần nhất (chỉ tính từ tháng mở khoản) ÷ số tháng đó, rồi cộng các khoản lại.',
+        pt: p.nhipKhoan.map(function(k){ return esc(k.ten) + ': ' + soGt(k.thu) + ' ÷ ' + k.soThang + ' = ' + soGt(k.nhip); }).join(' · ')
+          + (nhR.length > 1 ? ' · cộng: ' + ptCong(nhR, nhR.reduce(function(a, v){ return a + v; }, 0)) : '') });
+    }
+    if (p.thangHoaVon != null) ds.push({ ten: 'Ước số tháng hòa vốn', ct: 'Với từng khoản đang chạy còn lỗ: số còn cần thu về của khoản đó ÷ nhịp thu về mỗi tháng của chính khoản đó, làm tròn lên. Khoản đang lãi không bù cho khoản đang lỗ. Nhiều khoản thì lấy khoản lâu nhất. Chỉ là ước lượng thô, tiền thu về mỗi tháng thường không đều.',
+      pt: p.hoaVon.map(function(k){ return esc(k.ten) + ': ' + soGt(k.conKet) + ' ÷ ' + soGt(k.nhip) + ' → ' + k.thang + ' tháng'; }).join(' · ') });
   }
   if (pn){
     ds.push({ ten: 'Ròng của ' + pn.soNgay + ' ngày', ct: 'Tổng thu về − tổng bỏ vốn trong kỳ đang xem (' + (pn.ky === 0 ? 'từ ngày mở khoản' : pn.ky + ' ngày gần nhất') + ').', pt: ptCong([pn.thu, -pn.von], pn.rong) });

@@ -10,7 +10,8 @@
 var NHAT_KY = [
   { ban: '2026.12.05', ngay: '2026-12-05', ten: 'Đầu tư: sửa thu về trung bình mỗi ngày',
     muc: ['Phân tích theo ngày tách 2 loại trung bình. "Thu về / ròng trung bình mỗi ngày của kỳ" tính mọi khoản, kể cả khoản đã đóng, để xem cả kỳ hiệu quả ra sao. "Nhịp thu về hiện tại" chỉ tính khoản đang chạy, mỗi khoản tính từ ngày mở của chính nó rồi cộng lại. Trước đây số này lấy tiền của khoản đang chạy chia cho cả kỳ, kể cả những ngày của khoản đã đóng, nên ra thấp hơn thực tế.',
-          'Ước số ngày hòa vốn giờ tính riêng từng khoản đang lỗ, theo nhịp thu về của chính khoản đó; khoản đang lãi không còn bù cho khoản đang lỗ. Nhiều khoản lỗ thì hiện khoản lâu nhất.']},
+          'Ước thời gian hòa vốn (cả theo ngày và theo tháng) giờ tính riêng từng khoản đang lỗ, theo nhịp thu về của chính khoản đó; khoản đang lãi không còn bù cho khoản đang lỗ. Nhiều khoản lỗ thì hiện khoản lâu nhất.',
+          'Theo tháng: nhịp thu về mỗi tháng của từng khoản chỉ tính từ tháng mở khoản đó, rồi cộng lại.']},
   { ban: '2026.12.04', ngay: '2026-12-04', ten: 'Ghi sớm khoản định kỳ chưa tới hạn',
     muc: ['Đã trả (hoặc nhận) một khoản định kỳ trước hạn, ví dụ tiền gửi xe hạn 05/12 mà nộp ngày 04/12: bấm khoản đó trong chuông thông báo, thẻ định kỳ ở Sổ tay hiện khoản này với nút "Ghi hôm nay". Khoản được ghi vào hôm nay và tới hạn không bị hỏi lại.',
           'Không mở từ chuông thì Sổ tay vẫn chỉ hiện các khoản đã tới hạn như trước.']},

@@ -8081,8 +8081,29 @@ test('Đầu tư (phân tích): số tổng, đếm khoản, vốn còn kẹt, �
   ok(h.indexOf('khoảng 6 tháng nữa') > 0, 'ước hòa vốn'); ok(h.indexOf('Còn cần thu về thêm') > 0 && h.indexOf('<svg') > 0, 'có số còn kẹt và biểu đồ');
   ok(h.indexOf('Khoản lãi nhất') > 0 && h.indexOf('Khoản lỗ nhất') > 0, 'nhận xét'); ok(h.indexOf('Đã đóng') > 0, 'khoản đã đóng được đánh dấu');
   ok(h.indexOf('Đã thu lại') > 0 && h.indexOf('61%') > 0, 'thu lại 61%: ' + h.slice(h.indexOf('Đã thu lại'), h.indexOf('Đã thu lại') + 120));
-  ok(h.indexOf('8.500.000 − 14.000.000 = −5.500.000') > 0, 'phép tính lãi / lỗ'); ok(h.indexOf('6.000.000 ÷ 1.000.000') > 0, 'phép tính ước hòa vốn');
+  ok(h.indexOf('8.500.000 − 14.000.000 = −5.500.000') > 0, 'phép tính lãi / lỗ'); ok(h.indexOf('Quỹ A: 6.000.000 ÷ 1.000.000 → 6 tháng') > 0, 'phép tính ước hòa vốn');
   eq(kiemPhepCong(h).loi.join(' | '), ''); ok(h.indexOf('undefined') < 0 && h.indexOf('NaN') < 0, 'không lộ undefined / NaN');
+  ctx.state.dtTab = 'ds'; setToday('2026-10-01');
+});
+test('Đầu tư (phân tích theo tháng): nhịp = cộng nhịp từng khoản từ tháng mở; hòa vốn từng khoản lỗ theo nhịp của chính nó, khoản lãi không bù', function(){
+  loadData(baseData({ settings: { soDuDauKy: 90000000, ngayBatDau: '2026-06-01', thangBatDauDuTru: '2026-06' } })); setToday('2026-11-16');
+  var a = ctx.dauTuThem('Lãi', '2026-08-01'), b = ctx.dauTuThem('Lỗ mới', '2026-10-05'), c = ctx.dauTuThem('Lỗ cũ', '2026-08-03');
+  ctx.dauTuBoVon(a.id, '2026-08-01', 5000000); ['2026-08-20', '2026-09-20', '2026-10-20'].forEach(function(n){ ctx.dauTuThuVe(a.id, n, 6000000); });   // 18tr ÷ 3 = 6tr/tháng, đang lãi
+  ctx.dauTuBoVon(b.id, '2026-10-05', 12000000); ctx.dauTuThuVe(b.id, '2026-10-25', 1000000);    // tháng 10 là tháng mở: 1tr ÷ 1 tháng, còn lỗ 11tr → 11 tháng
+  ctx.dauTuBoVon(c.id, '2026-08-03', 9000000); ctx.dauTuThuVe(c.id, '2026-09-10', 3000000);      // 3tr ÷ 3 tháng = 1tr, còn lỗ 6tr → 6 tháng
+  var p = ctx.dauTuPhanTich('2026-11-16');
+  eq(p.nhipKhoan.map(function(k){ return k.ten + ':' + k.soThang; }).join(','), 'Lãi:3,Lỗ mới:1,Lỗ cũ:3', 'khoản mở tháng 10 chỉ tính 1 tháng');
+  eq(p.thuTB, 8000000, '6tr + 1tr + 1tr'); eq(p.conKet, 17000000); eq(p.hoaVon.length, 2);
+  eq(p.thangHoaVon, 11, 'khoản lâu nhất; KHÔNG phải 17tr ÷ 8tr = 3 tháng'); eq(p.hoaVonLau, 'Lỗ mới');
+  ctx.state.dtTab = 'pt'; ctx.state.dtDonVi = 'thang'; var h = ctx.dtPageHtml();
+  ok(h.indexOf('khoảng 11 tháng nữa') > 0 && h.indexOf('(lâu nhất: Lỗ mới)') > 0, 'hiện khoản lâu nhất');
+  ok(h.indexOf('cộng: 6.000.000 + 1.000.000 + 1.000.000 = 8.000.000') > 0 && h.indexOf('Lỗ mới: 1.000.000 ÷ 1 = 1.000.000') > 0, 'cách tính nhịp từng khoản');
+  ok(h.indexOf('Lỗ mới: 11.000.000 ÷ 1.000.000 → 11 tháng') > 0 && h.indexOf('Lỗ cũ: 6.000.000 ÷ 1.000.000 → 6 tháng') > 0, 'cách tính hòa vốn từng khoản');
+  eq(kiemPhepCong(h).loi.join(' | '), ''); ok(h.indexOf('NaN') < 0 && h.indexOf('undefined') < 0);
+  // khoản lỗ mở tháng này (chưa có tháng trọn) hoặc chưa thu: không ước, nói rõ khoản nào
+  var d = ctx.dauTuThem('Mới mở', '2026-11-02'); ctx.dauTuBoVon(d.id, '2026-11-02', 2000000);
+  p = ctx.dauTuPhanTich('2026-11-16'); eq(p.thangHoaVon, null); h = ctx.dtPageHtml();
+  ok(h.indexOf('Mới mở chưa thu về đồng nào trong các tháng trọn gần đây') > 0 && h.indexOf('tháng nữa') < 0, 'không đưa số tháng khi có khoản chưa ước được');
   ctx.state.dtTab = 'ds'; setToday('2026-10-01');
 });
 test('Đầu tư (phân tích): chưa có lần ghi nào, chưa đủ tháng, lâu chưa thu về, đang lãi — không NaN và không ước bậy', function(){
