@@ -247,10 +247,11 @@ function bdDonut(items, sel, tong){
 }
 
 /* ---------- thanh ngang xếp hạng ----------
-   items = [{ ten, v, mau, truoc }]  (truoc = số tháng trước, null nếu không có để so) */
+   items = [{ ten, v, mau, truoc }]  (truoc = số tháng trước, null nếu không có để so)
+   opt.phanTram: dài thanh = phần trăm của tổng (khớp chữ "x% tổng chi" bên dưới); không thì so với mục lớn nhất */
 function bdHBars(items, tong, opt){
   opt = opt || {};
-  var mx = items.length ? items[0].v : 1;
+  var mx = opt.phanTram && tong > 0 ? tong : (items.length ? items[0].v : 1);
   var h = '<div class="bd-hb">';
   items.forEach(function(it, i){
     var trai = opt.phanTram ? Math.round(it.v / tong * 100) + '% ' + (opt.nhanTong || 'tổng chi') : '', chip = '';

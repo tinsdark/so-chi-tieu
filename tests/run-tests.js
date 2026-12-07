@@ -3820,6 +3820,9 @@ test('bieuDoCardHtml: 3 tab vẽ được với dữ liệu thật; tháng trố
   ok(ctx.bieuDoCardHtml('2026-10').indexOf('bd-donut') > 0, 'donut');
   ctx.state.bdMode = 'thanh';
   ok(ctx.bieuDoCardHtml('2026-10').indexOf('bd-hb-r') > 0, 'thanh ngang');
+  var hb = ctx.bdHBars([{ ten: 'Ăn', v: 400, mau: 'red' }, { ten: 'Tiêu', v: 280, mau: 'blue' }], 1000, { phanTram: true });
+  ok(hb.indexOf('width:40%') > 0 && hb.indexOf('width:28%') > 0 && hb.indexOf('width:100%') < 0, 'dài thanh = % tổng chi, mục lớn nhất KHÔNG full vạch');
+  ok(ctx.bdHBars([{ ten: 'Ăn', v: 400, mau: 'red' }], 1000, {}).indexOf('width:100%') > 0, 'không ghi % thì vẫn so với mục lớn nhất');
   ctx.state.bdTab = 'xh';
   ok(ctx.bieuDoCardHtml('2026-10').indexOf('bd-lc') > 0, 'tab Xu hướng');
   ['tq', 'dm', 'xh'].forEach(function(t){ ctx.state.bdTab = t; ok(ctx.bieuDoCardHtml('2026-03').indexOf('bieuDoCard') > 0, 'tháng không dữ liệu (' + t + ')'); });

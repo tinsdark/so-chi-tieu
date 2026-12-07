@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.07', ngay: '2026-12-07', ten: 'Báo cáo: thanh chi / thu theo danh mục đúng tỉ lệ',
+    muc: ['Biểu đồ chi tiêu → Danh mục, kiểu Thanh: độ dài mỗi thanh giờ bằng đúng phần trăm trong tổng chi (hoặc tổng thu) ghi bên dưới. Trước đây danh mục lớn nhất luôn kín vạch dù chỉ chiếm 40%.']},
   { ban: '2026.12.05', ngay: '2026-12-05', ten: 'Đầu tư: sửa thu về trung bình mỗi ngày',
     muc: ['Phân tích theo ngày tách 2 loại trung bình. "Thu về / ròng trung bình mỗi ngày của kỳ" tính mọi khoản, kể cả khoản đã đóng, để xem cả kỳ hiệu quả ra sao. "Nhịp thu về hiện tại" chỉ tính khoản đang chạy, mỗi khoản tính từ ngày mở của chính nó rồi cộng lại. Trước đây số này lấy tiền của khoản đang chạy chia cho cả kỳ, kể cả những ngày của khoản đã đóng, nên ra thấp hơn thực tế.',
           'Ước thời gian hòa vốn (cả theo ngày và theo tháng) giờ tính riêng từng khoản đang lỗ, theo nhịp thu về của chính khoản đó; khoản đang lãi không còn bù cho khoản đang lỗ. Nhiều khoản lỗ thì hiện khoản lâu nhất.',
