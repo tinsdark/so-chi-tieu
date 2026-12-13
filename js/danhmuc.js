@@ -140,10 +140,10 @@ function viCardHtml(){
   var h = '<div class="card dm-card k-wal">'+dmHead('Ví / nguồn tiền', '<button class="btn secondary sm" data-act="dmThemVi">+ Thêm ví</button>');
   ws.forEach(function(w){
     var dsCuoi = doiSoatCuoi(w), dsLech = dsCuoi && Math.abs(dsCuoi.chenh) >= 0.5 && !dsCuoi.dieuChinh;
-    var chips = (w.id === viMacDinhId() ? '<span class="dm-chip md">Mặc định</span>' : '') + (w.deDanh ? '<span class="dm-chip md">Để dành</span>' : '') + (viLaThe(w) ? '<span class="dm-chip md">Thẻ tín dụng</span>' : '');
+    var chips = (w.id === viMacDinhId() ? '<span class="dm-chip md">Mặc định</span>' : '') + (w.deDanh ? '<span class="dm-chip md">Để dành</span>' : '') + (viLaThe(w) ? '<span class="dm-chip md">Thẻ tín dụng</span>' : '') + (viLaSTK(w) ? '<span class="dm-chip md">Sổ tiết kiệm</span>' : '');
     h += '<div class="dm-row dm-tall" role="button" tabindex="0" data-act="dmSuaVi" data-id="'+esc(w.id)+'" aria-label="Sửa ví '+esc(w.ten)+'">'
       + '<span class="dm-main"><b class="dm-n">'+esc(w.ten)+'</b>'+(chips ? '<span class="dm-chips">'+chips+'</span>' : '')
-      +   (viLaThe(w) ? theDongHtml(w) : '<span class="dm-s">Trong sổ '+fmt(Math.round(soDuTheoVi(w.id, doiSoatNgayMacDinh())))+'</span>')
+      +   (viLaThe(w) ? theDongHtml(w) : viLaSTK(w) ? stkDongViHtml(w) : '<span class="dm-s">Trong sổ '+fmt(Math.round(soDuTheoVi(w.id, doiSoatNgayMacDinh())))+'</span>')
       +   '<span class="dm-s'+(dsLech ? ' ds-lech' : '')+'">'+doiSoatTrangThai(w)+'</span></span>'
       + '<button type="button" class="btn secondary sm" data-act="dmDoiSoat" data-id="'+esc(w.id)+'" aria-label="Đối soát ví '+esc(w.ten)+'">Đối soát</button>'
       + dmGo()+'</div>';
@@ -604,8 +604,9 @@ function viSheetHtml(f){
   var h = vnF('Tên ví', '<input type="text" id="dm_vi_ten" value="'+esc(d.ten)+'" placeholder="Tiền mặt, Vietcombank, Momo...">')
     + vnF('Số dư đầu kỳ <span class="mp-hint">(lúc bắt đầu dùng sổ)</span>', dmMoney('dm_vi_du', d.soDuDauKy), '', 'Đây KHÔNG phải số tiền ví đang có. Số dư hiện tại tự tính từ số đầu kỳ cộng các giao dịch, xem ở tab Sổ tay. Được phép âm (thẻ tín dụng, nợ).')
     + dmToggle('dm_vi_md', 'Ví mặc định', 'Điền sẵn khi nhập giao dịch, thêm khoản vay, khoản định kỳ mới.', laMd, laMd)
-    + dmToggle('dm_vi_dd', 'Để dành', 'Ví quỹ / tiết kiệm: chi hoặc chuyển tiền ra khỏi ví này sẽ được hỏi lại trước khi ghi.', d.deDanh)
-    + theFormHtml(w);
+    + (viLaSTK(w) ? '<input type="checkbox" id="dm_vi_dd" checked hidden><div class="vn-hint">Ví này là sổ tiết kiệm (luôn là ví để dành). Lãi suất, kỳ hạn, ngày đến hạn sửa ở Công cụ → Tiết kiệm.</div>'
+                  : dmToggle('dm_vi_dd', 'Để dành', 'Ví quỹ / tiết kiệm: chi hoặc chuyển tiền ra khỏi ví này sẽ được hỏi lại trước khi ghi.', d.deDanh)
+                    + theFormHtml(w));
   if (w){
     h += '<button type="button" class="btn danger dm-xoa" data-act="viXoa" data-id="'+esc(w.id)+'"'+(khongXoa ? ' disabled' : '')+'>'+icon('trash')+' Xóa ví</button>'
       + (khongXoa ? '<div class="vn-hint">'+(dung > 0 ? 'Ví đang có '+dung+' giao dịch/khoản liên quan nên không xóa được, chỉ đổi tên.' : 'Phải còn ít nhất 1 ví.')+'</div>' : '');

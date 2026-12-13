@@ -38,7 +38,7 @@ var ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 
-['state.js', 'lock.js', 'drive-sync.js', 'amlich.js', 'vayno-tinh.js', 'qr.js', 'vayno.js', 'dongtien.js', 'sotay.js', 'bieudo.js', 'nhan.js', 'nhachan.js', 'doisoat.js', 'thetindung.js', 'nguoi.js', 'nhap.js', 'danhmuc.js', 'ngansach.js', 'mophong.js', 'theongay.js', 'tongket.js', 'congcu.js', 'giocong.js', 'ngaytudo.js', 'tet.js', 'loihua.js', 'somung.js', 'dodac.js', 'dautu.js', 'ht.js', 'tim.js', 'canhbao.js', 'chuong.js', 'hienthi.js', 'diemnhan.js', 'phienban.js'].forEach(function(f){
+['state.js', 'lock.js', 'drive-sync.js', 'amlich.js', 'vayno-tinh.js', 'qr.js', 'vayno.js', 'dongtien.js', 'sotay.js', 'bieudo.js', 'nhan.js', 'nhachan.js', 'doisoat.js', 'thetindung.js', 'nguoi.js', 'nhap.js', 'danhmuc.js', 'ngansach.js', 'mophong.js', 'theongay.js', 'tongket.js', 'congcu.js', 'giocong.js', 'ngaytudo.js', 'tet.js', 'loihua.js', 'somung.js', 'dodac.js', 'dautu.js', 'tietkiem.js', 'ht.js', 'tim.js', 'canhbao.js', 'chuong.js', 'hienthi.js', 'diemnhan.js', 'phienban.js'].forEach(function(f){
   var code = fs.readFileSync(path.join(JS_DIR, f), 'utf8');
   vm.runInContext(code, ctx, { filename: f });
 });
@@ -6261,16 +6261,16 @@ test('ht: ẩn / hiện, thứ tự, đặt lại; chỉ đổi cách vẽ; id l
   eq(ctx.htDoiViTri('baocao', 'nhan', 1), false, 'nhan là thẻ đổi được cuối cùng (bieudo cố định)');
   ctx.htDatAn('baocao', 'taisan', true); eq(ctx.htHien('baocao').join(','), 'tongket,hanmuc,muctieu,dautu,diemnhan,ngaytudo,tet,nhan,bieudo', 'htHien bỏ thẻ ẩn, giữ thứ tự');
   ctx.htDatLai(); eq(ctx.htThuTu('baocao').join(','), 'tongket,hanmuc,taisan,muctieu,dautu,diemnhan,ngaytudo,tet,nhan,bieudo'); eq(ctx.htAn('baocao', 'taisan'), false);
-  luuTru['sct_hien_thi_v1'] = '{không phải json'; eq(ctx.htAn('baocao', 'tongket'), false, 'JSON hỏng: dùng mặc định'); eq(ctx.htThuTu('congcu').length, 7);
+  luuTru['sct_hien_thi_v1'] = '{không phải json'; eq(ctx.htAn('baocao', 'tongket'), false, 'JSON hỏng: dùng mặc định'); eq(ctx.htThuTu('congcu').length, 8);
   luuTru['sct_hien_thi_v1'] = JSON.stringify({ thuTu: { baocao: ['nhan', 'cu-khong-con', 'hanmuc'] } });
   eq(ctx.htThuTu('baocao').join(','), 'nhan,hanmuc,tongket,taisan,muctieu,dautu,diemnhan,ngaytudo,tet,bieudo', 'id đã bỏ bị loại, thẻ mới rơi vào cuối phần còn lại, bieudo giữ vị trí gốc');
   htSach();
 });
 test('ht: Công cụ chỉ đổi vị trí trong CÙNG nhóm (Quyết định / Sổ)', function(){
   htSach();
-  eq(ctx.htDoiViTri('congcu', 'giocong', -1), true); eq(ctx.htThuTu('congcu').join(','), 'giocong,muonmua,loihua,sommung,dodac,dautu,chiahd');
+  eq(ctx.htDoiViTri('congcu', 'giocong', -1), true); eq(ctx.htThuTu('congcu').join(','), 'giocong,muonmua,loihua,sommung,dodac,dautu,tietkiem,chiahd');
   eq(ctx.htDoiViTri('congcu', 'loihua', 1), false, 'loihua là cuối nhóm Quyết định: không nhảy sang nhóm Sổ');
-  eq(ctx.htDoiViTri('congcu', 'dodac', -1), true); eq(ctx.htThuTu('congcu').join(','), 'giocong,muonmua,loihua,dodac,sommung,dautu,chiahd');
+  eq(ctx.htDoiViTri('congcu', 'dodac', -1), true); eq(ctx.htThuTu('congcu').join(','), 'giocong,muonmua,loihua,dodac,sommung,dautu,tietkiem,chiahd');
   htSach();
 });
 test('Báo cáo / Sổ tay / hub Công cụ vẽ theo tuỳ chọn: ẩn thẻ thì không vẽ, đổi thứ tự thì đổi vị trí, số liệu không đổi', function(){
@@ -6289,7 +6289,7 @@ test('Báo cáo / Sổ tay / hub Công cụ vẽ theo tuỳ chọn: ẩn thẻ t
   var hub0 = ctx.ccHubHtml(); ok(hub0.indexOf('<b>Giờ công</b>') > 0);
   ctx.htDatAn('congcu', 'giocong', true); ok(ctx.ccHubHtml().indexOf('<b>Giờ công</b>') < 0 && ctx.ccHubHtml().indexOf('<b>Lời hứa</b>') > 0, 'ẩn một ô');
   ctx.htDatAn('congcu', 'giocong', false); ctx.htDoiViTri('congcu', 'loihua', -1); var hub2 = ctx.ccHubHtml(); ok(hub2.indexOf('<b>Lời hứa</b>') < hub2.indexOf('<b>Giờ công</b>'), 'Lời hứa lên trước Giờ công');
-  ['muonmua', 'giocong', 'loihua', 'sommung', 'dodac', 'dautu', 'chiahd'].forEach(function(id){ ctx.htDatAn('congcu', id, true); }); ok(ctx.ccHubHtml().indexOf('Đã ẩn hết công cụ') > 0, 'ẩn hết thì báo cách bật lại');
+  ['muonmua', 'giocong', 'loihua', 'sommung', 'dodac', 'dautu', 'tietkiem', 'chiahd'].forEach(function(id){ ctx.htDatAn('congcu', id, true); }); ok(ctx.ccHubHtml().indexOf('Đã ẩn hết công cụ') > 0, 'ẩn hết thì báo cách bật lại');
   htSach(); setToday('2026-10-01');
 });
 test('Cài đặt: 5 phần bằng thanh chọn (không phải danh sách bấm); mỗi phần chỉ chứa đúng thẻ của nó; bảng sửa nhảy đúng phần', function(){
@@ -8225,6 +8225,132 @@ test('Đầu tư (phân tích theo tháng): bắt đầu từ tháng MỞ khoả
   var p = ctx.dauTuPhanTich('2026-11-16'); eq(p.thang[0].mk, '2026-08', 'khoản mở tháng 8 thì biểu đồ bắt đầu từ tháng 8'); eq(p.thang[0].lai, 0); eq(p.thang.length, 4); eq(p.thang[3].lai, -3000000);
   var b = ctx.dauTuThem('Vàng', '2027-03-01'); eq(ctx.dauTuPhanTich('2026-11-16').thang[0].mk, '2026-08', 'khoản mở ở tương lai không kéo lùi');
   setToday('2026-10-01');
+});
+
+group('7n. Sổ tiết kiệm ngân hàng: ví có kỳ hạn, lãi cuối kỳ, rút trước hạn, đến hạn (tietkiem.js)');
+function stkData(){
+  return loadData(baseData({ settings: { soDuDauKy: 250000000, ngayBatDau: '2026-12-01', thangBatDauDuTru: '2026-12' },
+    wallets: [{ id: 'tk', ten: 'Tài khoản', soDuDauKy: 250000000 }] }));
+}
+// sổ đúng như ảnh ngân hàng: 200tr, 7,75%/năm, 12 tháng, hiệu lực 14/12/2026, rút cả gốc và lãi về tài khoản
+function stkMoSoAnh(){
+  var kq = ctx.stkMo({ ten: 'TK 12 tháng', tien: 200000000, nguon: 'tk', lai: 7.75, kyHan: 12, ngay: '2026-12-14', daoHan: 'rut', viNhan: 'tk', laiKKH: 0.1 });
+  ok(!kq.loi, kq.loi || ''); return kq.w;
+}
+test('Sổ tiết kiệm: mở sổ bằng tiền ở ví khác là chuyển ví (tổng số dư không đổi); lãi cuối kỳ khớp ngân hàng 15.500.000', function(){
+  var d = stkData(); setToday('2026-12-14');
+  var w = stkMoSoAnh();
+  eq(ctx.soDuTheoVi(w.id, '2026-12-14'), 200000000, 'gốc = số dư ví sổ'); eq(ctx.soDuTheoVi('tk', '2026-12-14'), 50000000);
+  eq(ctx.balanceAt('2026-12-14'), 250000000, 'gửi tiết kiệm không phải chi: tổng số dư không đổi');
+  eq(ctx.stkDenHan(w), '2027-12-14');
+  var t = ctx.stkTinh(w, '2026-12-14'); eq(t.goc, 200000000); eq(t.laiCuoiKy, 15500000, '200tr × 7,75% × 365 ÷ 365'); eq(t.laiTamTinh, 0); eq(t.conNgay, 365);
+  eq(ctx.stkTinh(w, '2027-06-14').laiTamTinh, 7728767, '182 ngày: 200tr × 7,75% × 182 ÷ 365 = 7.728.767,1');
+  eq(ctx.stkTinh(w, '2028-03-01').laiTamTinh, 15500000, 'quá hạn: lãi tạm tính không vượt lãi cuối kỳ');
+  eq(w.deDanh, true, 'ví sổ luôn là ví để dành'); eq(ctx.tieuViHangNgay('2026-12-14'), 50000000, 'không tính vào tiền tiêu hằng ngày');
+  ok(d.categories.thu.some(function(c){ return c.id === 'laiTietKiem' && c.ten === 'Lãi tiết kiệm' && !ctx.CAT_HE_THONG.thu.laiTietKiem; }), 'có danh mục thu Lãi tiết kiệm, là danh mục thường (tính vào Thu nhập)');
+  eq(ctx.stkMo({ ten: 'TK 12 tháng', tien: 1, nguon: 'tk', lai: 5, kyHan: 1, ngay: '2026-12-14' }).loi, 'Đã có ví trùng tên "TK 12 tháng".');
+  eq(ctx.stkMo({ ten: 'X', tien: 1, nguon: 'tk', lai: 0, kyHan: 1, ngay: '2026-12-14' }).loi, 'Nhập lãi suất lớn hơn 0.');
+  setToday('2026-10-01');
+});
+test('Sổ tiết kiệm: rút gốc linh hoạt: phần rút được lãi không kỳ hạn, phần còn lại giữ lãi suất cũ; lãi là khoản thu', function(){
+  stkData(); setToday('2027-04-13'); var w = stkMoSoAnh();
+  var r = ctx.stkLaiRutSom(w, 50000000, '2027-04-13');
+  eq(r.lai, 16438, '50tr × 0,1% × 120 ngày ÷ 365 = 16.438,4'); eq(r.ct[0].soNgay, 120);
+  var kq = ctx.stkRut(w, 50000000, '2027-04-13', 'tk', r.lai); ok(!kq.loi, kq.loi || '');
+  eq(ctx.soDuTheoVi(w.id, '2027-04-13'), 150000000); eq(ctx.soDuTheoVi('tk', '2027-04-13'), 100016438, '50tr gốc + 16.438 lãi về tài khoản');
+  eq(ctx.state.data.journal['2027-04-13'].thu.laiTietKiem, 16438, 'lãi ghi vào thu Lãi tiết kiệm');
+  eq(ctx.balanceAt('2027-04-13'), 250016438, 'chỉ tiền lãi làm tổng số dư tăng');
+  var t = ctx.stkTinh(w, '2027-04-13'); eq(t.goc, 150000000); eq(t.laiCuoiKy, 11625000, '150tr × 7,75% × 365 ÷ 365'); eq(t.rut.length, 1); ok(!w.stkXong, 'rút một phần: sổ vẫn chạy');
+  eq(ctx.stkRut(w, 200000000, '2027-04-13', 'tk', 0).loi, 'Sổ chỉ còn ' + ctx.fmt(150000000) + ' tại ngày 13/04/2027.');
+  // rút hết = tất toán trước hạn
+  ok(!ctx.stkRut(w, 150000000, '2027-04-20', 'tk', 0).loi); eq(w.stkXong, '2027-04-20', 'rút hết thì sổ đã tất toán'); eq(ctx.stkSapDenHan('2027-12-14').length, 0, 'sổ đã tất toán không nhắc đến hạn');
+  setToday('2026-10-01');
+});
+test('Sổ tiết kiệm: đến hạn có trong chuông; tái tục cả gốc và lãi sang kỳ mới (năm nhuận 366 ngày); tất toán thì gốc về ví nhận', function(){
+  stkData(); setToday('2027-12-10'); var w = stkMoSoAnh();
+  ctx.stkRut(w, 50000000, '2027-04-13', 'tk', 16438);
+  var cb = ctx.cbTatCa('2027-12-10').filter(function(x){ return x.loai === 'stk'; });
+  eq(cb.length, 1, 'còn 4 ngày: chuông nhắc'); eq(cb[0].muc, 'sap'); eq(cb[0].tien, ctx.fmt(11625000)); eq(cb[0].tieu, 'TK 12 tháng'); eq(cb[0].phu, 'Tiết kiệm đến hạn · Còn 4 ngày (14/12)');
+  eq(ctx.cbTatCa('2027-12-01').filter(function(x){ return x.loai === 'stk'; }).length, 0, 'còn 13 ngày: chưa nhắc');
+  setToday('2027-12-14');
+  var cb2 = ctx.cbTatCa('2027-12-14').filter(function(x){ return x.loai === 'stk'; })[0]; eq(cb2.muc, 'khan', 'tới hạn: cần làm ngay'); ok(cb2.key !== cb[0].key, 'sắp tới → đến hạn là thông báo mới');
+  var tab = null, cu = ctx.chuyenTab; ctx.chuyenTab = function(x){ tab = x; };
+  ctx.cbDi(cb2); eq(tab, 'congcu'); eq(ctx.state.ccTrang, 'tietkiem'); eq(ctx.state.ccForm.id, 'dh|' + w.id, 'mở thẳng bảng đến hạn');
+  ctx.chuyenTab = cu; ctx.state.ccForm = null; ctx.state.ccTrang = '';
+  eq(ctx.stkDaoHanGhi(w, 'goclai', '2027-12-13', 'tk', 1, 7.5).loi, 'Ngày ghi phải từ ngày đến hạn 14/12/2027 trở đi.');
+  ok(!ctx.stkDaoHanGhi(w, 'goclai', '2027-12-14', 'tk', 11625000, 7.5).loi);
+  eq(ctx.soDuTheoVi(w.id, '2027-12-14'), 161625000, 'lãi nhập gốc'); eq(w.stkNgay, '2027-12-14'); eq(w.stkLai, 7.5); eq(ctx.stkDenHan(w), '2028-12-14');
+  eq(ctx.stkTinh(w, '2027-12-14').laiCuoiKy, 12155086, '161.625.000 × 7,5% × 366 ÷ 365 = 12.155.085,6');
+  eq(ctx.stkTinh(w, '2027-12-14').rut.length, 0, 'kỳ mới không mang lần rút của kỳ cũ');
+  eq(ctx.cbTatCa('2027-12-14').filter(function(x){ return x.loai === 'stk'; }).length, 0, 'đã xử lý: hết nhắc');
+  // tất toán: lãi + toàn bộ gốc về ví nhận, sổ đóng
+  setToday('2028-12-14'); var truoc = ctx.soDuTheoVi('tk', '2028-12-14');
+  ok(!ctx.stkDaoHanGhi(w, 'rut', '2028-12-14', 'tk', 12155086, 0).loi);
+  eq(ctx.soDuTheoVi(w.id, '2028-12-14'), 0); eq(ctx.soDuTheoVi('tk', '2028-12-14') - truoc, 161625000 + 12155086); eq(w.stkXong, '2028-12-14');
+  var h = ctx.stkPageHtml(); ok(h.indexOf('Đã tất toán') > 0 && h.indexOf('Không còn sổ nào đang gửi') > 0);
+  setToday('2026-10-01');
+});
+test('Sổ tiết kiệm: dùng ví có sẵn (gửi trước ngày bắt đầu dùng sổ), hoàn tác trả ví về như cũ', function(){
+  loadData(baseData({ settings: { soDuDauKy: 150000000, ngayBatDau: '2026-12-01', thangBatDauDuTru: '2026-12' },
+    wallets: [{ id: 'tk', ten: 'Tài khoản', soDuDauKy: 50000000 }, { id: 'tkiem', ten: 'Tiết kiệm', soDuDauKy: 100000000 }] }));
+  setToday('2026-12-13');
+  var kq = ctx.stkMo({ viCo: 'tkiem', ten: '', lai: 6, kyHan: 6, ngay: '2026-11-30', daoHan: 'goc', viNhan: 'tk' });
+  ok(!kq.loi, kq.loi || ''); var w = kq.w;
+  eq(w.ten, 'Tiết kiệm', 'để trống tên thì giữ tên ví'); eq(ctx.stkDenHan(w), '2027-05-30');
+  var t = ctx.stkTinh(w, '2026-12-13'); eq(t.goc, 100000000, 'gốc = số dư đầu kỳ của ví'); eq(t.laiCuoiKy, 2975342, '100tr × 6% × 181 ÷ 365'); eq(t.laiTamTinh, 213699, '100tr × 6% × 13 ÷ 365');
+  eq(ctx.balanceAt('2026-12-13'), 150000000, 'không đổi số dư');
+  ctx.stkHoanTac(kq.u);
+  ok(!w.stk && w.deDanh === false && !('stkLai' in w), 'hoàn tác: ví về như cũ'); eq(ctx.state.data.wallets.length, 2);
+  setToday('2026-10-01');
+});
+test('Sổ tiết kiệm: normalize ép kiểu cấu hình, bỏ trường thẻ, ví nhận sai thì bỏ; ví thường không mang trường stk', function(){
+  var d = loadData(baseData({ wallets: [
+    { id: 'a', ten: 'A', soDuDauKy: 1000 },
+    { id: 's', ten: 'S', soDuDauKy: 5000, stk: 1, stkLai: 'abc', stkKyHan: 0, stkNgay: 'sai', stkDaoHan: 'x', stkViNhan: 's', the: true, hanMucThe: 9, stkXong: 'sai' },
+    { id: 's2', ten: 'S2', soDuDauKy: 0, stk: true, stkLai: 5, stkKyHan: 99, stkNgay: '2026-10-31', stkViNhan: 'khong-co', stkLaiKKH: 0 },
+    { id: 'b', ten: 'B', soDuDauKy: 0, stkLai: 5, stkKyHan: 3 }] }));
+  var s = d.wallets[1], s2 = d.wallets[2], b = d.wallets[3];
+  eq(s.stk, true); eq(s.stkLai, 0); eq(s.stkKyHan, 12); ok(/^\d{4}-\d{2}-\d{2}$/.test(s.stkNgay)); eq(s.stkDaoHan, 'rut'); eq(s.stkViNhan, '', 'ví nhận không được là chính nó');
+  ok(!s.the && !('hanMucThe' in s), 'sổ tiết kiệm không mang trường thẻ'); ok(!('stkXong' in s)); eq(s.deDanh, true); eq(s.stkLaiKKH, 0.1, 'thiếu lãi rút trước hạn: mặc định 0,1');
+  eq(s2.stkKyHan, 60); eq(s2.stkViNhan, ''); eq(s2.stkLaiKKH, 0, 'đặt 0 thì giữ 0');
+  eq(ctx.stkDenHan(s2), '2031-10-31');
+  ok(!('stkLai' in b) && !('stkKyHan' in b), 'ví thường: bỏ trường stk');
+  ok(d.categories.thu.some(function(c){ return c.id === 'laiTietKiem'; }));
+  var d2 = loadData(baseData({})); ok(!d2.categories.thu.some(function(c){ return c.id === 'laiTietKiem'; }), 'chưa có sổ thì chưa sinh danh mục');
+});
+test('Sổ tiết kiệm (giao diện): mở sổ từ form có hoàn tác; trang, ô Công cụ, thẻ Ví hiện đúng; Sửa ví không xoá cấu hình sổ', function(){
+  stkData(); setToday('2026-12-14');
+  var root = { innerHTML: '' }, kg = function(o){ o.tabContent = root; return o; }, ht = null, cuToast = ctx.toast;
+  ctx.toast = function(m, o){ thongBao.push(String(m)); ht = o && o.hoanTac; };
+  var chay = function(act, els, attrs){ return voiDom(kg(els || {}), null, function(){ return ctx.handleTietKiemAction(act, elAct(attrs || {})); }); };
+  var form = { stk_vico: { value: '' }, stk_ten: { value: ' TK 12 tháng ' }, stk_tien: { value: '200.000.000' }, stk_nguon: { value: 'tk' },
+               stk_lai: { value: '7.75' }, stk_ky: { value: '12' }, stk_ngay: { value: '2026-12-14' }, stk_dh: { value: 'rut' }, stk_vn: { value: 'tk' }, stk_kkh: { value: '' } };
+  ctx.state.ccForm = { loai: 'stk', id: 'mo|' };
+  ok(ctx.stkSheetHtml('mo|').indexOf('id="stk_vico"') > 0 && ctx.stkSheetHtml('mo|').indexOf('Dùng ví có sẵn: Tài khoản') > 0, 'form mở sổ có chọn ví có sẵn');
+  chay('stkMoLuu', form);
+  var w = ctx.state.data.wallets.filter(function(x){ return x.stk; })[0]; ok(w, 'đã tạo ví sổ'); eq(w.ten, 'TK 12 tháng'); eq(w.stkLaiKKH, 0.1, 'ô trống: 0,1'); eq(ctx.state.ccForm, null, 'đóng bảng');
+  ok(/Đã mở sổ "TK 12 tháng": gốc 200\.000\.000/.test(thongBao[thongBao.length - 1]));
+  voiDom(kg({}), null, ht); eq(ctx.state.data.wallets.length, 1, 'hoàn tác: bỏ ví sổ'); eq(ctx.state.data.chuyenVi.length, 0); eq(ctx.soDuTheoVi('tk', '2026-12-14'), 250000000);
+  ctx.state.ccForm = { loai: 'stk', id: 'mo|' }; chay('stkMoLuu', form); w = ctx.state.data.wallets.filter(function(x){ return x.stk; })[0];
+  var h = ctx.stkPageHtml();
+  ok(h.indexOf('Gốc <b>' + ctx.fmt(200000000) + '</b>') > 0 && h.indexOf('7,75%/năm') > 0 && h.indexOf('Còn 365 ngày') > 0, 'thẻ sổ');
+  ok(h.indexOf('200.000.000 × 7,75% × 365 ÷ 365 = 15.500.000') > 0, 'cách tính lãi cuối kỳ bằng số thật');
+  ok(h.indexOf('data-act="stkRut"') > 0 && h.indexOf('data-act="stkDh"') < 0, 'chưa đến hạn: có Rút trước hạn, chưa có nút đến hạn');
+  ok(h.indexOf('NaN') < 0 && h.indexOf('undefined') < 0); eq(kiemPhepCong(h).loi.join(' | '), '');
+  ok(ctx.ccHubHtml().indexOf('data-trang="tietkiem"') > 0 && ctx.stkTomTat().chu.indexOf('1 sổ · gốc') === 0, 'ô Tiết kiệm ở Công cụ: ' + ctx.stkTomTat().chu);
+  ok(ctx.stkSheetHtml('rut|' + w.id).indexOf('Lãi nhận được') > 0 && ctx.stkSheetHtml('dh|' + w.id).indexOf('Lãi ngân hàng trả') > 0 && ctx.stkSheetHtml('sua|' + w.id).indexOf('stk_lai') > 0);
+  var vc = ctx.viCardHtml(); ok(vc.indexOf('Sổ tiết kiệm</span>') > 0 && vc.indexOf('đến hạn 14/12/2027') > 0, 'thẻ Ví ở Cài đặt');
+  var vs = ctx.viSheetHtml({ loai: 'vi', id: w.id }); ok(vs.indexOf('dm_vi_the') < 0 && vs.indexOf('Công cụ → Tiết kiệm') > 0, 'form ví của sổ: không có phần thẻ tín dụng');
+  // sửa tên ví ở Cài đặt: cấu hình sổ giữ nguyên, vẫn là ví để dành
+  ctx.state.dmForm = { loai: 'vi', id: w.id };
+  voiDom({ dm_vi_ten: { value: 'Sổ VCB' }, dm_vi_du: { value: '0' }, dm_vi_dd: { checked: true }, dm_vi_md: { checked: false }, tabContent: root }, null, function(){ ctx.handleDanhMucAction('dmLuuVi', elAct({})); });
+  eq(w.ten, 'Sổ VCB'); eq(w.stk, true); eq(w.stkLai, 7.75); eq(w.deDanh, true);
+  // rút trước hạn qua form
+  setToday('2027-04-13'); ctx.state.ccForm = { loai: 'stk', id: 'rut|' + w.id };
+  chay('stkRutLuu', { stk_tien: { value: '50.000.000' }, stk_ngay: { value: '2027-04-13' }, stk_vn: { value: 'tk' }, stk_lai_nhan: { value: '16.438' } });
+  eq(ctx.soDuTheoVi(w.id, '2027-04-13'), 150000000); eq(ctx.state.data.journal['2027-04-13'].thu.laiTietKiem, 16438);
+  voiDom(kg({}), null, ht); eq(ctx.soDuTheoVi(w.id, '2027-04-13'), 200000000, 'hoàn tác rút'); ok(!ctx.state.data.journal['2027-04-13'], 'hoàn tác gỡ cả khoản lãi');
+  ctx.toast = cuToast; ctx.state.ccForm = null; ctx.state.dmForm = null; setToday('2026-10-01');
 });
 
 (async function ketThuc(){

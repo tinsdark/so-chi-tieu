@@ -225,6 +225,7 @@ document.addEventListener('change', function(ev){
   if (handleDanhMucChange(el)) return;
   if (handleDongTienChange(el)) return;
   if (handleMoPhongChange(el)) return;
+  if (handleTietKiemChange(el)) return;
 });
 
 // dispatcher: thử lần lượt handler của từng tab, dừng ở handler đầu tiên xử lý được (trả về true)

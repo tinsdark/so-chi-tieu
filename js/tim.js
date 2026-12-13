@@ -18,7 +18,7 @@ var TIM_TRANG = [
   { ten: 'Công cụ', tab: 'congcu' }, { ten: 'Cài đặt', tab: 'danhmuc' },
   { ten: 'Muốn mua', tab: 'congcu', trang: 'muonmua', phu: 'Công cụ' }, { ten: 'Giờ công', tab: 'congcu', trang: 'giocong', phu: 'Công cụ' },
   { ten: 'Lời hứa', tab: 'congcu', trang: 'loihua', phu: 'Công cụ' }, { ten: 'Sổ mừng và quà', tab: 'congcu', trang: 'sommung', phu: 'Công cụ' },
-  { ten: 'Sổ đồ đạc', tab: 'congcu', trang: 'dodac', phu: 'Công cụ' }, { ten: 'Đầu tư', tab: 'congcu', trang: 'dautu', phu: 'Công cụ' }
+  { ten: 'Sổ đồ đạc', tab: 'congcu', trang: 'dodac', phu: 'Công cụ' }, { ten: 'Đầu tư', tab: 'congcu', trang: 'dautu', phu: 'Công cụ' }, { ten: 'Tiết kiệm', tab: 'congcu', trang: 'tietkiem', phu: 'Công cụ' }
 ];
 var TIM_LENH = [
   { ten: 'Ghi khoản chi', kind: 'chi', phu: 'Mở bảng Ghi nhanh' }, { ten: 'Ghi khoản thu', kind: 'thu', phu: 'Mở bảng Ghi nhanh' }

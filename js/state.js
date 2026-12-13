@@ -573,6 +573,7 @@ var ICON_PATHS = {
   'arrow-up': "<path d=\"M12 19V5\"/><path d=\"M6 11l6-6 6 6\"/>",
   'arrow-down': "<path d=\"M12 5v14\"/><path d=\"M18 13l-6 6-6-6\"/>",
   'eye': "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+  'bank': "<path d=\"M3 9.5L12 4l9 5.5\"/><path d=\"M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7\"/><path d=\"M3 20h18\"/>",
   'eye-off': "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M4 4l16 16\"/>"
 };
 function icon(ten, lop){
@@ -738,9 +739,11 @@ function normalizeData(d){
     } else {
       delete w.the; delete w.hanMucThe; delete w.ngaySaoKe; delete w.ngayTraThe; delete w.tyLeToiThieu; delete w.laiSuatThe;
     }
+    stkChuanHoa(w);       // ví loại sổ tiết kiệm (tietkiem.js): chỉ ví sổ mới mang các trường stk*
     if (!w.ten) w.ten = 'Ví';
     if (!w.id) w.id = 'w_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   });
+  stkChuanHoaViNhan(d);
   // ví mặc định đã tích chọn mà ví đó không còn (khôi phục bản sao lưu cũ, xóa ví...) -> bỏ, quay về ví đầu tiên
   if (d.settings.viMacDinh && !d.wallets.some(function(w){ return w.id === d.settings.viMacDinh; })) d.settings.viMacDinh = '';
   d.chuyenVi = Array.isArray(d.chuyenVi) ? d.chuyenVi : [];

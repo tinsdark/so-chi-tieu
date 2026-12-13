@@ -23,7 +23,7 @@ var CB_HET_HAN = 15;
 var CB_XEM_GIU = 120;
 var CB_LOAI = {
   dk: 'Giao dịch định kỳ đến hạn', cat: 'Khoản thu / chi theo ngày', vn: 'Vay - Nợ đến hạn', the: 'Thanh toán thẻ tín dụng', vt: 'Ví có thể thiếu tiền',
-  ds: 'Ví lâu chưa đối soát', bh: 'Bảo hành sắp hết', mm: 'Món muốn mua đủ thời gian chờ', hm: 'Danh mục vượt hạn mức', tk: 'Tổng kết tháng', lh: 'Lời hứa bị phá', qr: 'Khoản tiền cần xác nhận'
+  ds: 'Ví lâu chưa đối soát', bh: 'Bảo hành sắp hết', mm: 'Món muốn mua đủ thời gian chờ', hm: 'Danh mục vượt hạn mức', tk: 'Tổng kết tháng', lh: 'Lời hứa bị phá', qr: 'Khoản tiền cần xác nhận', stk: 'Sổ tiết kiệm đến hạn'
 };
 var CB_NGAY_DOI_SOAT = 35;
 var CB_MUC = { khan: 'Cần làm ngay', sap: 'Sắp tới', de: 'Để ý' };
@@ -81,7 +81,7 @@ function cbTatCa(homNay){
   });
   // 6. ví lâu chưa đối soát (mốc: lần đối soát gần nhất, chưa có thì ngày bắt đầu của sổ)
   (d.wallets || []).forEach(function(w){
-    if (viLaThe(w) || !(viDangDung(w.id) > 0 || num(w.soDuDauKy) !== 0)) return;
+    if (viLaThe(w) || viLaSTK(w) || !(viDangDung(w.id) > 0 || num(w.soDuDauKy) !== 0)) return;
     var ds = Array.isArray(w.doiSoat) ? w.doiSoat : [], ref = '';
     ds.forEach(function(r){ if (r.ngay > ref) ref = r.ngay; });
     var moc = ref || d.settings.ngayBatDau || '';
@@ -127,6 +127,12 @@ function cbTatCa(homNay){
     var cv = x.cvId ? ((d.vayNo || {}).choVay || []).filter(function(v){ return v.id === x.cvId; })[0] : null;
     them({ loai: 'qr', chieu: 'thu', key: 'qr:' + x.id, muc: 'khan', han: null, tieu: 'Có 1 khoản tiền cần xác nhận',
            phu: QR_LOAI[x.loai] + (cv ? ' · ' + (nguoiCuaKhoan(cv) || cv.ten) : '') + (x.ghiChu ? ' · ' + x.ghiChu : ''), tien: fmt(Math.round(x.tien)), dich: { loai: 'qr', id: x.id } });
+  });
+  // 13. sổ tiết kiệm sắp / đã đến hạn: bấm vào mở bảng ghi lãi, tất toán hoặc tái tục
+  stkSapDenHan(homNay).forEach(function(x){
+    var g = giaiDoan(x.t.han);
+    them({ loai: 'stk', chieu: 'thu', key: 'stk:' + x.w.id + ':' + x.t.han + ':' + g, muc: g === 'q' ? 'khan' : 'sap', han: x.t.han, tieu: x.w.ten,
+           phu: 'Tiết kiệm đến hạn · ' + cbNhan(x.t.conNgay) + ' (' + ngayNganVN(x.t.han) + ')', tien: fmt(x.t.laiCuoiKy), dich: { loai: 'stk', id: x.w.id, den: g === 'q' } });
   });
   var thuTu = { khan: 0, sap: 1, de: 2 };
   out.sort(function(a, b){ return (thuTu[a.muc] - thuTu[b.muc]) || ((a.han || '9') < (b.han || '9') ? -1 : ((a.han || '9') > (b.han || '9') ? 1 : 0)); });
@@ -202,6 +208,7 @@ function cbDi(it){
   else if (g.loai === 'ds'){ state.dmTab = 'tien'; state.dmForm = { loai: 'doisoat', id: g.id }; tab = 'danhmuc'; }
   else if (g.loai === 'bh'){ state.ccTrang = 'dodac'; state.ccForm = { loai: 'dd', id: g.id }; tab = 'congcu'; }
   else if (g.loai === 'mm'){ state.ccTrang = 'muonmua'; tab = 'congcu'; }
+  else if (g.loai === 'stk'){ state.ccTrang = 'tietkiem'; state.ccForm = g.den ? { loai: 'stk', id: 'dh|' + g.id } : null; tab = 'congcu'; }
   else if (g.loai === 'lh'){ state.ccTrang = 'loihua'; state.ccForm = { loai: 'lh', id: g.id }; tab = 'congcu'; }
   else if (g.loai === 'hm'){ tab = 'baocao'; sau = function(){ var o = document.getElementById('cardHanMuc'); if (o && o.scrollIntoView) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
   else if (g.loai === 'tk'){ state.soTayMonth = g.mk || state.soTayMonth; tab = 'baocao'; sau = function(){ var o = document.getElementById('cardTongKet'); if (o && o.scrollIntoView) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
