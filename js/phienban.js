@@ -8,6 +8,10 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.13', ngay: '2026-12-13', ten: 'Sổ tiết kiệm ngân hàng có lãi suất',
+    muc: ['Công cụ → Tiết kiệm: mở sổ tiền gửi có kỳ hạn với số tiền gốc, lãi suất, kỳ hạn, ngày hiệu lực như trên app ngân hàng. App tự tính ngày đến hạn, lãi cuối kỳ và lãi tạm tính tới hôm nay (lãi chưa nhận không cộng vào số dư). Đã có ví đang giữ tiền tiết kiệm thì chọn ví đó, không phải nhập lại.',
+          'Gửi và rút là chuyển giữa các ví, không tính là thu / chi. Tiền lãi nhận về ghi vào danh mục thu "Lãi tiết kiệm" và tính vào Thu nhập.',
+          'Rút trước hạn (rút gốc linh hoạt): phần rút được lãi không kỳ hạn, phần còn lại giữ lãi suất cũ. Tới ngày đến hạn chuông nhắc; bấm vào để ghi lãi và chọn rút cả gốc và lãi, tái tục gốc, hoặc tái tục cả gốc và lãi. Mọi số lãi đều điền sẵn để sửa theo số ngân hàng trả thật.']},
   { ban: '2026.12.07', ngay: '2026-12-07', ten: 'Báo cáo: thanh chi / thu theo danh mục đúng tỉ lệ',
     muc: ['Biểu đồ chi tiêu → Danh mục, kiểu Thanh: độ dài mỗi thanh giờ bằng đúng phần trăm trong tổng chi (hoặc tổng thu) ghi bên dưới. Trước đây danh mục lớn nhất luôn kín vạch dù chỉ chiếm 40%.']},
   { ban: '2026.12.05', ngay: '2026-12-05', ten: 'Đầu tư: sửa thu về trung bình mỗi ngày',

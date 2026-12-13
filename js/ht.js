@@ -31,7 +31,7 @@ var HT_THE = {
   ],
   congcu: [
     { id: 'muonmua', ten: 'Muốn mua', nhomCon: 'qd' }, { id: 'giocong', ten: 'Giờ công', nhomCon: 'qd' }, { id: 'loihua', ten: 'Lời hứa', nhomCon: 'qd' },
-    { id: 'sommung', ten: 'Sổ mừng và quà', nhomCon: 'so' }, { id: 'dodac', ten: 'Sổ đồ đạc', nhomCon: 'so' }, { id: 'dautu', ten: 'Đầu tư', nhomCon: 'so' },
+    { id: 'sommung', ten: 'Sổ mừng và quà', nhomCon: 'so' }, { id: 'dodac', ten: 'Sổ đồ đạc', nhomCon: 'so' }, { id: 'dautu', ten: 'Đầu tư', nhomCon: 'so' }, { id: 'tietkiem', ten: 'Tiết kiệm', nhomCon: 'so' },
     { id: 'chiahd', ten: 'Chia hóa đơn', nhomCon: 'ti' }
   ]
 };
