@@ -4733,6 +4733,35 @@ test('nguoiThuGhi: thu thiếu chia vào khoản cũ nhất trước; chọn t�
   eq(ctx.nguoiKhoanConThu('a').length, 2); ok(!ds[1].tatToan, 'hoàn tác mở lại khoản');
 });
 
+test('nguoiThuGhi: người ta trả dư -> khoản chỉ nhận đúng phần còn phải thu, phần dư thành 1 dòng thu riêng ở Sổ tay; hoàn tác gỡ cả hai', function(){
+  loadData(baseData());
+  ctx.chiaGhi({ ten:'Lẩu', ngay:'2026-10-10', cat:'an', walletId:'', minh:0, phan:[{ ten:'Minh', tien:44000 }] });
+  var d = ctx.state.data, truoc = ctx.balanceAt('2026-10-20'), ds = ctx.nguoiKhoanConThu('minh');
+  var ket = ctx.nguoiThuGhi(ds, 44000, '2026-10-20', '', false, { tien: 26000, catId: 'luong', note: 'Trả dư: Minh' });
+  eq(ket.tong, 44000, 'khoản chỉ nhận 44k'); eq(ctx.conLaiPhaiThu(ds[0]), 0); eq(ds[0].trangThai, 'da_thu_du');
+  eq(ket.du.tien, 26000);
+  var it = d.journal['2026-10-20'].items.filter(function(x){ return x.iid === ket.du.iid; })[0];
+  eq(it.kind, 'thu'); eq(it.catId, 'luong'); eq(it.soTien, 26000);
+  eq(ctx.entryRefSum(d.journal['2026-10-20'], 'thu', 'thuHoiChoVay'), 44000, 'Thu hồi cho vay chỉ 44k');
+  ok(d.journal['2026-10-20'].ghiChu.indexOf('Trả dư: Minh') >= 0, 'nội dung ngày có ghi chú trả dư');
+  eq(ctx.balanceAt('2026-10-20'), truoc + 70000, 'ví nhận đủ 70k');
+  ctx.nguoiThuHoanTac(ket);
+  eq(ctx.balanceAt('2026-10-20'), truoc); ok(!d.journal['2026-10-20'], 'ngày thu rỗng bị xóa');
+  eq(ctx.nguoiKhoanConThu('minh').length, 1, 'khoản mở lại');
+});
+
+test('vnDuDoc: không dư -> du 0; dư -> trả số dư và danh mục; dư mà không có danh mục thu -> báo lỗi', function(){
+  loadData(baseData());
+  var cat = { value: 'luong' }, root = { querySelector: function(q){ return q === '#vn_dl_du_cat' ? cat : null; } };
+  eq(ctx.vnDuDoc(root, 44000, 44000).du, 0);
+  eq(ctx.vnDuDoc(root, 30000, 44000).du, 0, 'thu thiếu không phải dư');
+  var r = ctx.vnDuDoc(root, 70000, 44000); eq(r.du, 26000); eq(r.duCat, 'luong');
+  cat.value = '';
+  ok(/Chưa có danh mục thu/.test(ctx.vnDuDoc(root, 70000, 44000).loi));
+  ok(ctx.vnDuHtml().indexOf('value="luong"') >= 0, 'ô chọn danh mục có danh mục thu thường');
+  ok(ctx.vnDuHtml().indexOf('thuHoiChoVay') < 0, 'không có danh mục hệ thống');
+});
+
 /* ==================================================================== */
 group('Nhắc thu/chi theo ngày của danh mục');
 
