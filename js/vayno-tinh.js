@@ -196,6 +196,60 @@ function choVayGhiThu(c, so, ngay, viId, dongKhoan){
   invalidateBalanceCache();
   return thieu;
 }
+/* ---- DỌN LỆCH THU CHO VAY ----
+   Mỗi lần thu luôn đi đôi: daThu của khoản + 1 dòng "Thu hồi cho vay" (ref) ở Sổ tay, nên tổng ref phải = daThu.
+   Lỗi cũ (thu lúc app vừa làm mới từ Drive) để lại ref mà daThu không tăng: tiền vào Sổ tay, khoản vẫn mở; thu lần nữa thì ghi đôi.
+   choVayLechThu: khoản nào tổng ref > daThu -> trước hết tính số ref đó là đã thu (tới mức khoản còn nhận được),
+   phần vẫn thừa là dòng ghi trùng: bỏ các dòng mới nhất. Tổng ref < daThu (dữ liệu cũ chưa có ref) thì không đụng.
+   Trả [{ c, ghiThem, bo: [{ ngay, ref }], boTien }]. */
+function choVayLechThu(){
+  var theoKhoan = {};
+  Object.keys(state.data.journal).sort().forEach(function(d){
+    ((state.data.journal[d].refs) || []).forEach(function(r){
+      if (r.loai === 'thuHoiChoVay') (theoKhoan[r.loanId] = theoKhoan[r.loanId] || []).push({ ngay: d, ref: r });
+    });
+  });
+  var out = [];
+  (state.data.vayNo.choVay || []).forEach(function(c){
+    var ds = theoKhoan[c.id] || [], tong = 0;
+    ds.forEach(function(x){ tong += num(x.ref.soTien); });
+    var daThu = num(c.daThu);
+    if (!(tong > daThu + 0.5)) return;
+    var ghiThem = Math.min(tong - daThu, conLaiPhaiThu(c)), thua = tong - daThu - ghiThem, bo = [], boTien = 0;
+    for (var i = ds.length - 1; i >= 0 && thua > 0.5; i--){
+      var v = num(ds[i].ref.soTien);
+      if (v <= thua + 0.5){ bo.push(ds[i]); boTien += v; thua -= v; }
+    }
+    if (ghiThem > 0.5 || bo.length) out.push({ c: c, ghiThem: ghiThem > 0.5 ? ghiThem : 0, bo: bo, boTien: boTien });
+  });
+  return out;
+}
+// áp dụng kết quả choVayLechThu; trả bản chụp để hoàn tác (các ngày bị sửa + daThu / trạng thái khoản)
+function choVayDonThu(ds){
+  var u = { ngay: {}, khoan: [] };
+  ds.forEach(function(x){
+    u.khoan.push({ c: x.c, daThu: x.c.daThu, trangThai: x.c.trangThai });
+    x.bo.forEach(function(b){ if (!(b.ngay in u.ngay)) u.ngay[b.ngay] = JSON.parse(JSON.stringify(state.data.journal[b.ngay])); });
+  });
+  ds.forEach(function(x){
+    if (x.ghiThem) x.c.daThu = num(x.c.daThu) + x.ghiThem;
+    x.bo.forEach(function(b){
+      var e = state.data.journal[b.ngay];
+      e.refs = e.refs.filter(function(r){ return r !== b.ref; });
+      journalRemoveNote(e, b.ref.note);
+      entryTinhLai(e);
+      if (entryIsEmpty(e)) delete state.data.journal[b.ngay];
+    });
+    choVayCapNhatTrangThai(x.c);
+  });
+  invalidateBalanceCache();
+  return u;
+}
+function choVayDonThuHoanTac(u){
+  Object.keys(u.ngay).forEach(function(d){ state.data.journal[d] = u.ngay[d]; });
+  u.khoan.forEach(function(k){ k.c.daThu = k.daThu; k.c.trangThai = k.trangThai; });
+  invalidateBalanceCache();
+}
 // PHẦN TRẢ DƯ khi thu cho vay (người ta chuyển nhiều hơn số còn phải thu): ghi thành 1 dòng thu thường ở Sổ tay,
 // danh mục catId (không phải danh mục hệ thống), cùng ngày và ví. Khoản cho vay chỉ nhận đúng phần còn phải thu.
 // Trả { ngay, iid } để hoàn tác bằng entryDeleteItem, hoặc null nếu không ghi gì.
