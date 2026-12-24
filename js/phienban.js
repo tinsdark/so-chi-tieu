@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.24.3', ngay: '2026-12-24', ten: 'Dọn thu cho vay bị ghi trùng',
+    muc: ['Khoản cho vay nào dính lỗi cũ (tiền thu vào Sổ tay mà khoản vẫn mở, thu lại thành gấp đôi) thì đầu tab Vay - Nợ hiện thẻ "Thu cho vay bị lệch". Bấm "Xem và dọn" để xem từng dòng sẽ sửa: dòng "Thu hồi cho vay" ghi trùng bị bỏ, tiền đã vào Sổ tay mà khoản chưa tính thì tính là đã thu. Dọn xong vẫn hoàn tác được.'] },
   { ban: '2026.12.24.2', ngay: '2026-12-24', ten: 'Sửa: thu tiền cho vay xong mà khoản vẫn còn',
     muc: ['Đang mở hộp thoại thu tiền (Thanh toán hết, Tất toán…) mà app tự làm mới từ Drive, ví dụ lúc quay lại từ app ngân hàng, thì tiền đã vào Sổ tay nhưng khoản cho vay vẫn hiện, thu lần nữa sẽ bị ghi gấp đôi. Giờ lúc hộp thoại đang mở app không làm mới nữa, và luôn ghi vào đúng khoản hiện tại.'] },
   { ban: '2026.12.24', ngay: '2026-12-24', ten: 'Thu cho vay: ghi được khi người ta trả dư',

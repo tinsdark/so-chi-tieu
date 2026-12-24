@@ -4771,6 +4771,44 @@ test('isFormOpen: đang mở hộp thoại (sheet thu tiền…) thì tính là 
   ctx._modalDangMo = false;
 });
 
+// tái hiện lỗi cũ: dòng "Thu hồi cho vay" vào Sổ tay nhưng daThu của khoản không tăng (ghi vào object khoản đã bị thay)
+function thuMatKhoan(c, so, ngay){ var gia = JSON.parse(JSON.stringify(c)); ctx.choVayGhiThu(gia, so, ngay, '', false); }
+
+test('choVayLechThu: dữ liệu khớp -> không có gì; ref ghi trùng -> bỏ dòng mới nhất, số dư giảm đúng phần trùng; hoàn tác trả lại', function(){
+  loadData(baseData());
+  ctx.chiaGhi({ ten:'Lẩu', ngay:'2026-10-10', cat:'an', walletId:'', minh:0, phan:[{ ten:'Minh', tien:44000 }, { ten:'Đạt', tien:44000 }] });
+  var d = ctx.state.data, minh = d.vayNo.choVay[0], dat = d.vayNo.choVay[1];
+  ctx.nguoiThuGhi([dat], 44000, '2026-10-20', '', false);
+  eq(ctx.choVayLechThu().length, 0, 'thu bình thường thì không lệch');
+  eq(ctx.vnLechThuHtml(), '', 'không lệch thì không có thẻ');
+  thuMatKhoan(minh, 44000, '2026-10-20');
+  ctx.nguoiThuGhi([minh], 44000, '2026-10-21', '', false);          // thu lần 2 -> ghi đôi
+  var truoc = ctx.balanceAt('2026-10-31');
+  var ds = ctx.choVayLechThu();
+  eq(ds.length, 1); ok(ds[0].c === minh); eq(ds[0].ghiThem, 0); eq(ds[0].bo.length, 1); eq(ds[0].bo[0].ngay, '2026-10-21', 'bỏ dòng mới nhất');
+  ok(ctx.vnLechThuHtml().indexOf('ghi trùng') >= 0);
+  var u = ctx.choVayDonThu(ds);
+  eq(ctx.balanceAt('2026-10-31'), truoc - 44000, 'số dư bớt phần trùng');
+  eq(ctx.entryRefSum(d.journal['2026-10-20'], 'thu', 'thuHoiChoVay'), 88000, 'ngày 20 còn 2 dòng (Minh lần đầu + Đạt)');
+  ok(!d.journal['2026-10-21'], 'ngày chỉ có dòng trùng thì xóa luôn ngày');
+  eq(minh.daThu, 44000); eq(minh.trangThai, 'da_thu_du');
+  eq(ctx.choVayLechThu().length, 0, 'dọn xong hết lệch');
+  ctx.choVayDonThuHoanTac(u);
+  eq(ctx.balanceAt('2026-10-31'), truoc); eq(ctx.choVayLechThu().length, 1, 'hoàn tác về như cũ');
+});
+
+test('choVayLechThu: tiền đã vào Sổ tay mà khoản chưa tính (chưa thu lại lần 2) -> tính là đã thu, khoản đóng, số dư không đổi', function(){
+  loadData(baseData());
+  ctx.chiaGhi({ ten:'Lẩu', ngay:'2026-10-10', cat:'an', walletId:'', minh:0, phan:[{ ten:'Minh', tien:44000 }] });
+  var minh = ctx.state.data.vayNo.choVay[0];
+  thuMatKhoan(minh, 44000, '2026-10-20');
+  eq(minh.trangThai, 'dang_cho', 'lỗi: khoản vẫn mở');
+  var truoc = ctx.balanceAt('2026-10-31'), ds = ctx.choVayLechThu();
+  eq(ds.length, 1); eq(ds[0].ghiThem, 44000); eq(ds[0].bo.length, 0);
+  ctx.choVayDonThu(ds);
+  eq(minh.daThu, 44000); eq(minh.trangThai, 'da_thu_du'); eq(ctx.balanceAt('2026-10-31'), truoc);
+});
+
 /* ==================================================================== */
 group('Nhắc thu/chi theo ngày của danh mục');
 

@@ -354,9 +354,20 @@ function vnBangTheoDoiHtml(){
   return h + '</div><div class="vn-sub" style="margin-top:8px">Số nhỏ là tiền thật đã trả / đã thu, số to là dự kiến. "Done" là lần trả / thu đó đã hoàn thành (kể cả khi tiền thật ít hơn dự kiến). Chạm một tháng để xem từng khoản.</div></div>';
 }
 
+// thẻ báo lệch thu cho vay (choVayLechThu), chỉ hiện khi có
+function vnLechThuHtml(){
+  var ds = choVayLechThu();
+  if (!ds.length) return '';
+  var bo = 0, ghi = 0;
+  ds.forEach(function(x){ bo += x.boTien; ghi += x.ghiThem; });
+  return '<div class="card vn-sapc"><h3>Thu cho vay bị lệch</h3><div class="vn-sub">' + ds.length + ' khoản cho vay không khớp với Sổ tay'
+    + (bo > 0 ? ': có dòng "Thu hồi cho vay" ghi trùng ' + fmt(Math.round(bo)) : '')
+    + (ghi > 0 ? (bo > 0 ? ', và ' : ': ') + fmt(Math.round(ghi)) + ' đã vào Sổ tay mà khoản chưa tính là đã thu' : '')
+    + '.</div><div class="nh-btn"><button type="button" class="btn sm" data-act="vnDonThu">Xem và dọn</button></div></div>';
+}
 function renderVayNo(){
   var root = document.getElementById('tabContent');
-  var trai = vnTongQuanHtml() + sapDenHanHtml(7) + nguoiCardHtml() + vnVayHtml();
+  var trai = vnLechThuHtml() + vnTongQuanHtml() + sapDenHanHtml(7) + nguoiCardHtml() + vnVayHtml();
   var phai = vnChoVayHtml() + chiaCardHtml() + vnBangTheoDoiHtml();
   root.innerHTML = '<div class="cot2"><div class="cot-trai">' + trai + '</div><div class="cot-phai">' + phai + '</div></div>';
   vnSheetVe();
@@ -688,6 +699,24 @@ function vnConfirmDelete(loanId, nhan){
 /* ---- xử lý sự kiện của tab Vay-Nợ ---- */
 // trả về true nếu đã xử lý (để app.js biết không cần thử module khác)
 function handleVayNoAction(act, el){
+  if (act === 'vnDonThu'){
+    var dsLech = choVayLechThu();
+    if (!dsLech.length){ renderVayNo(); return true; }
+    var dong = [];
+    dsLech.forEach(function(x){
+      x.bo.forEach(function(b){ dong.push('• ' + x.c.ten + ': bỏ dòng "Thu hồi cho vay" ' + fmt(Math.round(num(b.ref.soTien))) + ' ngày ' + ngayVN(b.ngay) + ' (ghi trùng)'); });
+      if (x.ghiThem) dong.push('• ' + x.c.ten + ': tính ' + fmt(Math.round(x.ghiThem)) + ' đã có ở Sổ tay là đã thu' + (conLaiPhaiThu(x.c) - x.ghiThem <= 0.01 ? ' (khoản đóng)' : ''));
+    });
+    (async function(){
+      if (!await xacNhan('Dọn thu cho vay bị lệch?', dong.join('\n') + '\n\nSố dư ví giảm đúng bằng phần ghi trùng. Bấm Hoàn tác ở thông báo nếu muốn trả lại.', { chuOk: 'Dọn' })) return;
+      var uDon = choVayDonThu(choVayLechThu());
+      scheduleSave(); renderVayNo();
+      toast('Đã dọn ' + uDon.khoan.length + ' khoản cho vay.', { giay: 7, hoanTac: function(){
+        choVayDonThuHoanTac(uDon); scheduleSave(); renderVayNo(); toast('Đã hoàn tác dọn thu cho vay.');
+      } });
+    })();
+    return true;
+  }
   if (act === 'vnAddChoVay'){
     state.vnFormKind = 'choVay'; state.vnFormId = null; renderVayNo();
   } else if (act === 'vnAddVayNo'){
