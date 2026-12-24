@@ -1377,9 +1377,11 @@ function isTypingNow(){
   var el = document.activeElement;
   return !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'));
 }
-// đang có form mở dở (thêm/sửa khoản vay, sửa 1 ngày Sổ tay) -> cũng không được ghi đè
+// đang có form mở dở (thêm/sửa khoản vay, sửa 1 ngày Sổ tay) -> cũng không được ghi đè.
+// Hộp thoại (_modalDangMo, ui.js / vnDlMo) cũng tính: nơi mở nó giữ sẵn object khoản vay, nạp lại từ Drive lúc đó
+// thì bấm OK sẽ sửa vào object cũ đã bị thay (tiền vào Sổ tay mà khoản vẫn mở).
 function isFormOpen(){
-  return !!(state.vnFormKind || state.editingDate || state.soTayEditIid
+  return !!((typeof _modalDangMo !== 'undefined' && _modalDangMo) || state.vnFormKind || state.editingDate || state.soTayEditIid
             || state.viFormOpen || state.dkForm || state.mtForm || state.dmForm || state.imp || state.fullFormOpen
             || (state.mp && state.mp.formOpen));
 }
