@@ -595,6 +595,32 @@ function vnDlViDoc(cu){
   return (el && walletById(el.value)) ? el.value : ((cu && walletById(cu.walletId)) ? cu.walletId : viMacDinhId());
 }
 
+// khối "trả dư" của hộp thoại thu cho vay: ẩn sẵn, hiện khi số thực thu lớn hơn số còn phải thu; chọn danh mục thu cho phần dư
+function vnDuDanhMucMacDinh(){
+  var ds = qaCats('thu'), k = ds.filter(function(c){ return /khác/i.test(c.ten); })[0];
+  return (k || ds[0] || {}).id || '';
+}
+function vnDuHtml(){
+  var ds = qaCats('thu'), md = vnDuDanhMucMacDinh();
+  return '<div id="vn_dl_du" hidden><div class="vn-hint" id="vn_dl_du_tx"></div>'
+    + vnF('Danh mục thu cho phần dư', '<select id="vn_dl_du_cat">' + ds.map(function(c){
+        return '<option value="' + esc(c.id) + '"' + (c.id === md ? ' selected' : '') + '>' + esc(c.ten) + '</option>'; }).join('') + '</select>') + '</div>';
+}
+function vnDuCapNhat(root, so, tong){
+  var du = Math.round(so - tong), kn = root.querySelector('#vn_dl_du');
+  if (kn) kn.hidden = !(du > 0);
+  var tx = root.querySelector('#vn_dl_du_tx');
+  if (tx) tx.textContent = 'Nhiều hơn số còn phải thu ' + fmt(Math.round(tong)) + '. Phần dư ' + fmt(Math.max(0, du)) + ' ghi thành 1 dòng thu riêng ở Sổ tay, cùng ngày và ví.';
+}
+// kiểm tra số thu so với số còn phải thu: trả { loi } hoặc { du: số dư (0 nếu không dư), duCat }
+function vnDuDoc(root, so, tong){
+  var du = Math.round(so - tong);
+  if (!(du > 0)) return { du: 0 };
+  var el = root.querySelector('#vn_dl_du_cat'), cat = el ? el.value : '';
+  if (!cat) return { loi: 'Chưa có danh mục thu nào để ghi phần dư ' + fmt(du) + '. Thêm danh mục thu ở Cài đặt trước.' };
+  return { du: du, duCat: cat };
+}
+
 /* ---- hoàn tác phần ở KHOẢN VAY của 1 ref (phần journal do nơi gọi tự xóa) ----
    Dùng khi xóa 1 ngày ở Sổ tay: tiền mất khỏi journal thì tiến độ trả nợ / đã thu
    của khoản vay cũng phải lùi lại, không thì 2 bên lệch nhau. */
@@ -919,6 +945,7 @@ function handleVayNoAction(act, el){
         if (kn) kn.hidden = !thieu;
         var tx = root.querySelector('#vn_dl_thieu');
         if (tx) tx.textContent = 'Ít hơn số còn phải thu ' + fmt(Math.round(conT)) + '. Phần thiếu ' + fmt(Math.round(Math.max(0, conT - so))) + ' sẽ:';
+        vnDuCapNhat(root, so, conT);
       };
       var kq = await vnDlMo({
         tieuDe: 'Tất toán · ' + cvT.ten,
@@ -929,18 +956,20 @@ function handleVayNoAction(act, el){
           + '<div id="vn_dl_kieu" hidden><div class="vn-hint" id="vn_dl_thieu"></div>'
           + '<label class="vn-opt"><input type="radio" name="vn_dl_k" value="no" checked><span><b>Thu một phần, sẽ thu tiếp</b><br><small>Khoản vẫn mở, phần thiếu vẫn là tiền phải thu.</small></span></label>'
           + '<label class="vn-opt"><input type="radio" name="vn_dl_k" value="xong"><span><b>Tất toán, phần thiếu xóa nợ</b><br><small>Khoản đóng; phần thiếu coi như không đòi được (không ghi giao dịch).</small></span></label></div>'
+          + vnDuHtml()
           + vnDlNgayVi(cvT)
           + '<div class="vn-tom">Ghi một giao dịch thu "Thu hồi cho vay" vào Sổ tay đúng ngày và ví đã chọn.</div>',
         khiNhap: capNhat,
         lay: function(root){
           var so = numNonNeg(docSo(root.querySelector('#vn_dl_so').value));
           if (!(so > 0)) return { loi: 'Nhập số lớn hơn 0.' };
-          if (so > conT + 0.01) return { loi: 'Không được lớn hơn số còn phải thu (' + fmt(Math.round(conT)) + ').' };
+          var du = vnDuDoc(root, so, conT);
+          if (du.loi) return du;
           var ngay = root.querySelector('#vn_dl_ngay').value;
           if (!ngay) return { loi: 'Chọn ngày thu.' };
           if (cvT.ngayChoVay && ngay < cvT.ngayChoVay) return { loi: 'Ngày thu không được trước ngày cho vay (' + ngayVN(cvT.ngayChoVay) + ').' };
           var xong = root.querySelector('input[name=vn_dl_k]:checked');
-          return { so: so, ngay: ngay, viId: vnDlViDoc(cvT), tatToan: so < conT - 1 && !!xong && xong.value === 'xong' };
+          return { so: Math.min(so, conT), du: du.du, duCat: du.duCat, ngay: ngay, viId: vnDlViDoc(cvT), tatToan: so < conT - 1 && !!xong && xong.value === 'xong' };
         }
       });
       if (!kq) return;
@@ -952,9 +981,11 @@ function handleVayNoAction(act, el){
             'Giao dịch thu được ghi vào ngày ' + ngayVN(kq.ngay) + ', nên số dư hiện tại chưa tính khoản này cho tới ngày đó, trong khi khoản cho vay đã tính là đã thu.',
             { chuOk: 'Vẫn ghi', chuHuy: 'Quay lại' })) return;
       var thieuT = choVayGhiThu(cvT, kq.so, kq.ngay, kq.viId, kq.tatToan);
+      var duT = kq.du > 0 ? choVayGhiDu(kq.ngay, kq.du, kq.viId, kq.duCat, 'Trả dư: ' + cvT.ten) : null;
       qrXacNhanXong();
       scheduleSave(); renderVayNo();
-      toast('Đã ghi thu ' + fmt(Math.round(kq.so)) + ' từ khoản "' + cvT.ten + '".' + (kq.tatToan && thieuT > 0.01 ? ' Phần thiếu ' + fmt(Math.round(thieuT)) + ' đã xóa nợ.' : ''));
+      toast('Đã ghi thu ' + fmt(Math.round(kq.so)) + ' từ khoản "' + cvT.ten + '".' + (kq.tatToan && thieuT > 0.01 ? ' Phần thiếu ' + fmt(Math.round(thieuT)) + ' đã xóa nợ.' : '')
+        + (duT ? ' Phần dư ' + fmt(kq.du) + ' ghi thu riêng ở Sổ tay.' : ''));
     })();
   } else if (act === 'vnDoiNgayThu'){
     // ĐỔI NGÀY THU của khoản cho vay đã xong: dời dòng "Thu hồi cho vay" (lần thu cuối) sang ngày khác ở Sổ tay.

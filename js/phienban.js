@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.24', ngay: '2026-12-24', ten: 'Thu cho vay: ghi được khi người ta trả dư',
+    muc: ['Lúc thu tiền cho vay (Tất toán, Thanh toán hết, Chọn khoản thanh toán), nhập số lớn hơn số còn phải thu không còn bị chặn. Khoản cho vay chỉ nhận đúng phần còn phải thu, phần dư ghi thành một dòng thu riêng ở Sổ tay theo danh mục thu tự chọn, cùng ngày và ví.'] },
   { ban: '2026.12.13', ngay: '2026-12-13', ten: 'Sổ tiết kiệm ngân hàng có lãi suất',
     muc: ['Công cụ → Tiết kiệm: mở sổ tiền gửi có kỳ hạn với số tiền gốc, lãi suất, kỳ hạn, ngày hiệu lực như trên app ngân hàng. App tự tính ngày đến hạn, lãi cuối kỳ và lãi tạm tính tới hôm nay (lãi chưa nhận không cộng vào số dư). Đã có ví đang giữ tiền tiết kiệm thì chọn ví đó, không phải nhập lại.',
           'Gửi và rút là chuyển giữa các ví, không tính là thu / chi. Tiền lãi nhận về ghi vào danh mục thu "Lãi tiết kiệm" và tính vào Thu nhập.',

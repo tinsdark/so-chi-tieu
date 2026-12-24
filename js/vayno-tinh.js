@@ -196,6 +196,18 @@ function choVayGhiThu(c, so, ngay, viId, dongKhoan){
   invalidateBalanceCache();
   return thieu;
 }
+// PHẦN TRẢ DƯ khi thu cho vay (người ta chuyển nhiều hơn số còn phải thu): ghi thành 1 dòng thu thường ở Sổ tay,
+// danh mục catId (không phải danh mục hệ thống), cùng ngày và ví. Khoản cho vay chỉ nhận đúng phần còn phải thu.
+// Trả { ngay, iid } để hoàn tác bằng entryDeleteItem, hoặc null nếu không ghi gì.
+function choVayGhiDu(ngay, tien, viId, catId, note){
+  if (!(Math.round(tien) > 0)) return null;
+  var it = entryAddItem(ngay, 'thu', catId, Math.round(tien), note, viId);
+  if (!it) return null;
+  var gc = note + ' ' + fmt(Math.round(tien)), e = state.data.journal[ngay];
+  e.ghiChu = e.ghiChu ? e.ghiChu + '; ' + gc : gc;
+  it.gc = gc;
+  return { ngay: ngay, iid: it.iid };
+}
 // lần thu CUỐI của khoản cho vay (lần làm khoản đủ / đóng): { ngay, ref } hoặc null nếu chưa thu lần nào
 function choVayThuCuoi(loanId){
   var best = null;
