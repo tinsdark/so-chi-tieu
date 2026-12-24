@@ -360,6 +360,10 @@ async function nguoiThuMo(khoa, chon){
   if (kq.ngay > todayStr() && !await xacNhan('Ngày thu ở tương lai',
         'Giao dịch thu được ghi vào ngày ' + ngayVN(kq.ngay) + ', nên số dư hiện tại chưa tính tiền này cho tới ngày đó, trong khi các khoản cho vay đã tính là đã thu.',
         { chuOk: 'Vẫn ghi', chuHuy: 'Quay lại' })) return;
+  // dữ liệu có thể vừa nạp lại từ Drive (lần làm mới chạy dở lúc mở hộp thoại): lấy lại đúng khoản trong state.data hiện tại
+  var hienTai = kq.ds.map(function(c){ return (state.data.vayNo.choVay || []).filter(function(x){ return x.id === c.id; })[0]; });
+  if (hienTai.some(function(c){ return !c; })){ toast('Dữ liệu vừa được đồng bộ lại, có khoản không còn. Mở lại để thu.', { loai: 'warn' }); renderVayNo(); return; }
+  kq.ds = hienTai;
   var ket = nguoiThuGhi(kq.ds, kq.so, kq.ngay, kq.viId, kq.tatToan, kq.du > 0 ? { tien: kq.du, catId: kq.duCat, note: 'Trả dư: ' + ten } : null);
   scheduleSave(); renderVayNo();
   toast('Đã ghi thu ' + fmt(Math.round(ket.tong)) + ' của "' + ten + '" (' + ket.refs.length + ' khoản).' + (ket.du ? ' Phần dư ' + fmt(ket.du.tien) + ' ghi thu riêng ở Sổ tay.' : ''), { giay: 7, hoanTac: function(){

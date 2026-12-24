@@ -980,6 +980,9 @@ function handleVayNoAction(act, el){
       if (kq.ngay > todayStr() && !await xacNhan('Ngày thu ở tương lai',
             'Giao dịch thu được ghi vào ngày ' + ngayVN(kq.ngay) + ', nên số dư hiện tại chưa tính khoản này cho tới ngày đó, trong khi khoản cho vay đã tính là đã thu.',
             { chuOk: 'Vẫn ghi', chuHuy: 'Quay lại' })) return;
+      // dữ liệu có thể vừa nạp lại từ Drive lúc mở hộp thoại: ghi vào đúng khoản trong state.data hiện tại
+      cvT = state.data.vayNo.choVay.find(function(x){ return x.id===idTCV; });
+      if (!cvT){ toast('Dữ liệu vừa được đồng bộ lại, khoản này không còn.', { loai: 'warn' }); renderVayNo(); return; }
       var thieuT = choVayGhiThu(cvT, kq.so, kq.ngay, kq.viId, kq.tatToan);
       var duT = kq.du > 0 ? choVayGhiDu(kq.ngay, kq.du, kq.viId, kq.duCat, 'Trả dư: ' + cvT.ten) : null;
       qrXacNhanXong();

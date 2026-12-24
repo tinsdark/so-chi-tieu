@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.24.2', ngay: '2026-12-24', ten: 'Sửa: thu tiền cho vay xong mà khoản vẫn còn',
+    muc: ['Đang mở hộp thoại thu tiền (Thanh toán hết, Tất toán…) mà app tự làm mới từ Drive, ví dụ lúc quay lại từ app ngân hàng, thì tiền đã vào Sổ tay nhưng khoản cho vay vẫn hiện, thu lần nữa sẽ bị ghi gấp đôi. Giờ lúc hộp thoại đang mở app không làm mới nữa, và luôn ghi vào đúng khoản hiện tại.'] },
   { ban: '2026.12.24', ngay: '2026-12-24', ten: 'Thu cho vay: ghi được khi người ta trả dư',
     muc: ['Lúc thu tiền cho vay (Tất toán, Thanh toán hết, Chọn khoản thanh toán), nhập số lớn hơn số còn phải thu không còn bị chặn. Khoản cho vay chỉ nhận đúng phần còn phải thu, phần dư ghi thành một dòng thu riêng ở Sổ tay theo danh mục thu tự chọn, cùng ngày và ví.'] },
   { ban: '2026.12.13', ngay: '2026-12-13', ten: 'Sổ tiết kiệm ngân hàng có lãi suất',

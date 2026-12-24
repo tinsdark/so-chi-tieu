@@ -4762,6 +4762,15 @@ test('vnDuDoc: không dư -> du 0; dư -> trả số dư và danh mục; dư mà
   ok(ctx.vnDuHtml().indexOf('thuHoiChoVay') < 0, 'không có danh mục hệ thống');
 });
 
+test('isFormOpen: đang mở hộp thoại (sheet thu tiền…) thì tính là đang mở form -> làm mới từ Drive không thay dữ liệu bên dưới', function(){
+  loadData(baseData());
+  ctx._modalDangMo = false;
+  ok(!ctx.isFormOpen(), 'không mở gì');
+  ctx._modalDangMo = true;
+  ok(ctx.isFormOpen(), 'đang mở hộp thoại');
+  ctx._modalDangMo = false;
+});
+
 /* ==================================================================== */
 group('Nhắc thu/chi theo ngày của danh mục');
 
