@@ -204,7 +204,7 @@ function vuotNenBo(bd){
 function vuotHoi(loai, date){
   var e = state.data.journal[date];
   if (!e) return Promise.resolve(false);
-  var nhan = ngayVN(date), nKhoan = entryItems(e).length + (e.refs || []).length;
+  var nhan = ngayVN(date), nKhoan = entryItems(e).length + refsThat(e).length;
   var tomTat = 'Ngày này có ' + nKhoan + ' khoản' + (thuTotal(e) ? ', thu ' + fmt(Math.round(thuTotal(e))) : '') + (chiTotal(e) ? ', chi ' + fmt(Math.round(chiTotal(e))) : '') + '.';
   if (loai === 'sua') return xacNhan('Sửa ngày ' + nhan + '?', tomTat + '\nMở form để sửa số tiền của ngày này.', { chuOk: 'Sửa' });
   return xacNhan('Xóa ngày ' + nhan + '?', tomTat + '\nSau khi xóa vẫn có nút Hoàn tác trong vài giây.', { nguyHiem: true, chuOk: 'Xóa' });
@@ -249,7 +249,7 @@ function vuotHoi(loai, date){
       if (n2) handleAction(loai === 'xoa' ? 'delDay' : 'editDay', n2);
     };
     // ngày có khoản vay: nút Xóa tự hỏi bằng hộp thoại riêng, có liệt kê hậu quả ở Vay - Nợ -> không hỏi 2 lần
-    var coRef = loai === 'xoa' && state.data.journal[date] && (state.data.journal[date].refs || []).length;
+    var coRef = loai === 'xoa' && state.data.journal[date] && refsThat(state.data.journal[date]).length;
     if (coRef){ chay(); return; }
     vuotHoi(loai, date).then(function(ok){ if (ok) chay(); });
   }

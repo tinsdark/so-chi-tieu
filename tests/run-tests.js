@@ -38,7 +38,7 @@ var ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 
-['state.js', 'lock.js', 'drive-sync.js', 'amlich.js', 'vayno-tinh.js', 'qr.js', 'vayno.js', 'dongtien.js', 'sotay.js', 'bieudo.js', 'nhan.js', 'nhachan.js', 'doisoat.js', 'thetindung.js', 'nguoi.js', 'nhap.js', 'danhmuc.js', 'ngansach.js', 'mophong.js', 'theongay.js', 'tongket.js', 'congcu.js', 'giocong.js', 'ngaytudo.js', 'tet.js', 'loihua.js', 'somung.js', 'dodac.js', 'dautu.js', 'tietkiem.js', 'ht.js', 'tim.js', 'canhbao.js', 'chuong.js', 'hienthi.js', 'diemnhan.js', 'phienban.js'].forEach(function(f){
+['state.js', 'quychung-tinh.js', 'lock.js', 'drive-sync.js', 'amlich.js', 'vayno-tinh.js', 'qr.js', 'vayno.js', 'dongtien.js', 'sotay.js', 'bieudo.js', 'nhan.js', 'nhachan.js', 'doisoat.js', 'thetindung.js', 'nguoi.js', 'nhap.js', 'danhmuc.js', 'ngansach.js', 'mophong.js', 'theongay.js', 'tongket.js', 'congcu.js', 'giocong.js', 'ngaytudo.js', 'tet.js', 'loihua.js', 'somung.js', 'dodac.js', 'dautu.js', 'tietkiem.js', 'ht.js', 'tim.js', 'canhbao.js', 'chuong.js', 'hienthi.js', 'diemnhan.js', 'phienban.js'].forEach(function(f){
   var code = fs.readFileSync(path.join(JS_DIR, f), 'utf8');
   vm.runInContext(code, ctx, { filename: f });
 });
@@ -8427,6 +8427,172 @@ test('Sổ tiết kiệm (giao diện): mở sổ từ form có hoàn tác; tran
   eq(ctx.soDuTheoVi(w.id, '2027-04-13'), 150000000); eq(ctx.state.data.journal['2027-04-13'].thu.laiTietKiem, 16438);
   voiDom(kg({}), null, ht); eq(ctx.soDuTheoVi(w.id, '2027-04-13'), 200000000, 'hoàn tác rút'); ok(!ctx.state.data.journal['2027-04-13'], 'hoàn tác gỡ cả khoản lãi');
   ctx.toast = cuToast; ctx.state.ccForm = null; ctx.state.dmForm = null; setToday('2026-10-01');
+});
+
+/* ==================================================================== */
+group('QC. Quỹ chung: chia đôi sau khi chốt đợt, tiền ví giữ nguyên (quychung-tinh.js)');
+function qcData(){
+  var d = baseData();
+  d.wallets = [{ id: 'w1', ten: 'Tiền mặt', soDuDauKy: 1000000 }];
+  d.journal = { '2026-10-02': { thu: {}, chi: {}, ghiChu: '', refs: [], items: [
+    { iid: 'a1', kind: 'chi', catId: 'an', soTien: 950000, ghiChu: 'Đi chợ', walletId: 'w1', quy: 'Ăn uống' },
+    { iid: 'a2', kind: 'chi', catId: 'an', soTien: 100000, ghiChu: 'Cà phê', walletId: 'w1' } ] } };
+  d.quyChung = { id: 'q1', fileId: 'f1', vaiTro: 'chong', dm: { chi: [{ ten: 'Ăn uống', ghep: 'an' }], thu: [] } };
+  return qcTong(d);
+}
+// thu/chi của ngày = các dòng (như file app ghi)
+function qcTong(d){ Object.keys(d.journal).forEach(function(k){ ctx.entryTinhLai(d.journal[k]); }); return d; }
+function qcChiAnThang(){
+  var s = 0; Object.keys(ctx.state.data.journal).forEach(function(k){ s += ctx.num(ctx.state.data.journal[k].chi.an); }); return s;
+}
+// Vợ gửi 1 khoản 290k, Chồng chấp nhận (kèm khoản chưa đồng bộ của mình)
+function qcDongBoMau(){
+  var f = ctx.qcFileMoi('chong', 'Đạt');
+  var tdVo = { upsert: { v1: { n: '2026-10-03', k: 'chi', c: 'Ăn uống', t: 290000, g: 'Siêu thị' } }, xoa: [], hanMuc: {}, n: 1 };
+  eq(ctx.qcGui(f, 'vo', tdVo, '2026-10-03T20:00'), '');
+  eq(ctx.qcChapNhan(f, 'chong', ctx.qcThayDoi(ctx.state.data), '2026-10-03T21:00', f.cho.id), '');
+  ctx.qcNhanFile(ctx.state.data, f, 1);
+  ctx.invalidateBalanceCache();
+  return f;
+}
+
+test('trước đồng bộ: số thật; khoản chung chưa đồng bộ nằm trong thay đổi chờ gửi', function(){
+  loadData(qcData());
+  eq(qcChiAnThang(), 1050000);
+  var td = ctx.qcThayDoi(ctx.state.data);
+  eq(td.n, 1); eq(td.upsert.a1.t, 950000); eq(td.upsert.a1.c, 'Ăn uống');
+  eq(ctx.qcTrangThaiDong(ctx.state.data, '2026-10-02', ctx.state.data.journal['2026-10-02'].items[0]), 'chua');
+  eq(ctx.qcTrangThaiDong(ctx.state.data, '2026-10-02', ctx.state.data.journal['2026-10-02'].items[1]), '');
+});
+
+test('chấp nhận đợt: danh mục = phần riêng + (Chồng + Vợ) ÷ 2, số dư ví vẫn tiền thật', function(){
+  loadData(qcData());
+  var truoc = ctx.soDuTheoVi('w1', '2026-10-31'), truocAll = ctx.balanceAt('2026-10-31');
+  qcDongBoMau();
+  eq(qcChiAnThang(), 100000 + (950000 + 290000) / 2, 'Ăn = 100k riêng + 620k');
+  eq(ctx.state.data.journal['2026-10-02'].chi.an, 575000);
+  eq(ctx.state.data.journal['2026-10-03'].chi.an, 145000);
+  eq(ctx.state.data.journal['2026-10-03'].chi.quyChung, -145000, 'phần bù được âm');
+  eq(ctx.soDuTheoVi('w1', '2026-10-31'), truoc, 'số dư ví không đổi');
+  eq(ctx.balanceAt('2026-10-31'), truocAll, 'số dư tổng không đổi');
+  eq(ctx.chiTotal(ctx.state.data.journal['2026-10-03']), 0, 'ngày chỉ có khoản của Vợ: tổng chi thật = 0');
+  ok(ctx.qcNgayChiCoBu(ctx.state.data.journal['2026-10-03']), 'Sổ tay bỏ qua ngày này');
+  eq(ctx.qcThayDoi(ctx.state.data).n, 0, 'đã chốt hết');
+  eq(ctx.state.data.quyChung.chot.dot, 1);
+  var b = ctx.qcBaoCao(ctx.state.data, '2026-10');
+  eq(b.chi, 1240000); eq(b.vai.chong.chi, 950000); eq(b.vai.vo.chi, 290000); eq(b.moiNguoi, 620000); eq(b.lech, 330000);
+});
+
+test('Chi tiêu thật của tháng (Báo cáo) đã chia đôi, không cộng phần bù', function(){
+  loadData(qcData());
+  qcDongBoMau();
+  var th = ctx.bdThang('2026-10');
+  near(th.tongChiThat, 720000, 0.5, 'Ăn 100k riêng + nửa của 1.240.000');
+});
+
+test('file lưu KHÔNG chứa dòng chia đôi; nạp lại thì sinh lại y như cũ', function(){
+  loadData(qcData());
+  qcDongBoMau();
+  var txt = JSON.stringify(ctx.state.data);
+  ok(txt.indexOf('quyBu') === -1, 'không có quyBu trong file');
+  var o = JSON.parse(txt);
+  ok(!o.journal['2026-10-03'], 'ngày chỉ có phần chia đôi không ghi xuống');
+  eq(o.journal['2026-10-02'].chi.an, 1050000, 'số trong file là số thật (bản app cũ mở vẫn đúng)');
+  loadData(o);
+  eq(qcChiAnThang(), 720000, 'nạp lại: chia đôi lại');
+  eq(ctx.state.data.journal['2026-10-03'].chi.quyChung, -145000);
+});
+
+test('sửa khoản đã đồng bộ: về "chờ đồng bộ lại", thôi chia đôi khoản đó cho tới đợt sau', function(){
+  loadData(qcData());
+  qcDongBoMau();
+  var it = ctx.state.data.journal['2026-10-02'].items[0];
+  it.soTien = 1000000; ctx.entryTinhLai(ctx.state.data.journal['2026-10-02']); ctx.qcTinhLaiRefs(ctx.state.data);
+  eq(ctx.qcTrangThaiDong(ctx.state.data, '2026-10-02', it), 'sua');
+  eq(ctx.state.data.journal['2026-10-02'].chi.an, 1100000, 'khoản đang chờ: tính đủ');
+  var td = ctx.qcThayDoi(ctx.state.data);
+  eq(td.n, 1); eq(td.upsert.a1.t, 1000000);
+  // xóa khoản đã đồng bộ -> nằm trong danh sách xóa của đợt sau
+  ctx.state.data.journal['2026-10-02'].items.splice(0, 1); ctx.entryTinhLai(ctx.state.data.journal['2026-10-02']); ctx.qcTinhLaiRefs(ctx.state.data);
+  td = ctx.qcThayDoi(ctx.state.data);
+  eq(td.xoa.join(), 'a1'); eq(Object.keys(td.upsert).length, 0);
+});
+
+test('đồng bộ theo đợt: bên kia đang gửi thì phải duyệt trước; từ chối / hủy; đợt đã đổi thì không chấp nhận nhầm', function(){
+  loadData(qcData());
+  var f = ctx.qcFileMoi('chong', 'Đạt');
+  var tdVo = { upsert: { v1: { n: '2026-10-03', k: 'chi', c: 'Ăn uống', t: 290000, g: '' } }, xoa: [], hanMuc: {}, n: 1 };
+  eq(ctx.qcGui(f, 'vo', tdVo, 'x'), '');
+  eq(ctx.qcGui(f, 'chong', ctx.qcThayDoi(ctx.state.data), 'y'), 'ben-kia-dang-gui');
+  eq(ctx.qcChapNhan(f, 'vo', { upsert: {}, xoa: [], hanMuc: {}, n: 0 }, 'z'), 'dot-cua-minh');
+  eq(ctx.qcChapNhan(f, 'chong', ctx.qcThayDoi(ctx.state.data), 'z', 'dot_khac'), 'da-doi');
+  eq(ctx.qcTuChoi(f, 'chong'), '');
+  eq(f.cho.tt, 'tuchoi'); eq(f.chot.dot, 0, 'từ chối: không chốt gì');
+  eq(ctx.qcGui(f, 'chong', ctx.qcThayDoi(ctx.state.data), 'y'), '', 'đợt bị từ chối thì gửi được đợt mới');
+  eq(ctx.qcHuyGui(f, 'chong'), ''); eq(f.cho, null);
+  eq(ctx.qcGui(f, 'chong', { upsert: {}, xoa: [], hanMuc: {}, n: 0 }, 'y'), 'khong-co-gi');
+});
+
+test('hạn mức quỹ: tính trên tổng hai người, đổi đi theo đợt, bên chấp nhận thắng nếu cùng sửa', function(){
+  loadData(qcData());
+  ctx.state.data.quyChung.hmNhap = { 'Ăn uống': 3000000 };
+  var f = ctx.qcFileMoi('chong', 'Đạt');
+  eq(ctx.qcGui(f, 'chong', ctx.qcThayDoi(ctx.state.data), 'x'), '');
+  eq(f.cho.hanMuc['Ăn uống'], 3000000);
+  // Vợ chấp nhận, cùng lúc Vợ sửa mức đó thành 2,5tr -> lấy số của Vợ
+  eq(ctx.qcChapNhan(f, 'vo', { upsert: { v1: { n: '2026-10-03', k: 'chi', c: 'Ăn uống', t: 290000, g: '' } }, xoa: [], hanMuc: { 'Ăn uống': 2500000 }, n: 2 }, 'y'), '');
+  ctx.qcNhanFile(ctx.state.data, f, 1);
+  eq(ctx.state.data.quyChung.chot.hanMuc['Ăn uống'], 2500000);
+  eq(Object.keys(ctx.state.data.quyChung.hmNhap).length, 1, 'mức mình sửa khác số đã chốt: còn trong nháp');
+  var hm = ctx.qcBaoCao(ctx.state.data, '2026-10').hanMuc[0];
+  eq(hm.da, 1240000); near(hm.pt, 49.6, 0.01);
+  // bỏ hạn mức (0) đi qua đợt rồi xóa khỏi bản chốt
+  ctx.state.data.quyChung.hmNhap = { 'Ăn uống': 0 };
+  eq(ctx.qcThayDoi(ctx.state.data).hanMuc['Ăn uống'], 0);
+});
+
+test('danh mục quỹ chưa ghép: khoản bên kia không vào báo cáo cá nhân, được liệt kê để ghép; trùng tên thì tự ghép', function(){
+  var d = qcData(); d.quyChung.dm.chi = [];
+  loadData(d);
+  var f = ctx.qcFileMoi('chong', '');
+  ctx.qcGui(f, 'vo', { upsert: { v1: { n: '2026-10-03', k: 'chi', c: 'Điện nước', t: 400000, g: '' }, v2: { n: '2026-10-03', k: 'chi', c: 'ăn', t: 200000, g: '' } }, xoa: [], hanMuc: {}, n: 2 }, 'x');
+  ctx.qcChapNhan(f, 'chong', ctx.qcThayDoi(ctx.state.data), 'y');
+  ctx.qcNhanFile(ctx.state.data, f, 1);
+  var cg = ctx.qcChuaGhep(ctx.state.data);
+  eq(cg.length, 1); eq(cg[0].ten, 'Điện nước');
+  eq(ctx.state.data.journal['2026-10-03'].chi.an, 100000, '"ăn" trùng tên danh mục cá nhân "Ăn" -> tự ghép');
+});
+
+test('chế độ Sổ quỹ: mọi khoản (trừ Nạp ví) là khoản chung, tên danh mục quỹ = tên danh mục; không chia đôi trong sổ', function(){
+  var d = baseData();
+  d.settings.cheDo = 'quy';
+  d.wallets = [{ id: 'q', ten: 'Ví quỹ', soDuDauKy: 0 }];
+  d.categories.chi = [{ id: 'cho', ten: 'Đi chợ', chiTieu: 0 }];
+  d.quyChung = { vaiTro: 'vo' };
+  d.journal = { '2026-10-02': { items: [
+    { iid: 'n1', kind: 'thu', catId: 'napQuy', soTien: 2000000, ghiChu: '', walletId: 'q' },
+    { iid: 'c1', kind: 'chi', catId: 'cho', soTien: 290000, ghiChu: 'Chợ', walletId: 'q' } ] } };
+  loadData(qcTong(d));
+  ok(ctx.state.data.categories.thu.some(function(c){ return c.id === 'napQuy'; }), 'có danh mục Nạp ví quỹ');
+  var td = ctx.qcThayDoi(ctx.state.data);
+  eq(td.n, 1); eq(td.upsert.c1.c, 'Đi chợ');
+  eq(ctx.soDuTheoVi('q', '2026-10-31'), 1710000);
+  var f = ctx.qcFileMoi('chong', '');
+  ctx.qcGui(f, 'chong', { upsert: { a1: { n: '2026-10-02', k: 'chi', c: 'Đi chợ', t: 950000, g: '' } }, xoa: [], hanMuc: {}, n: 1 }, 'x');
+  ctx.qcChapNhan(f, 'vo', td, 'y'); ctx.qcNhanFile(ctx.state.data, f, 1);
+  ok(JSON.stringify(ctx.state.data.journal['2026-10-02'].refs || []).indexOf('quyBu') === -1, 'Sổ quỹ: không sinh dòng chia đôi');
+  eq(ctx.soDuTheoVi('q', '2026-10-31'), 1710000, 'ví quỹ chỉ là tiền của mình');
+  eq(ctx.qcBaoCao(ctx.state.data, '2026-10').chi, 1240000);
+});
+
+test('qcChuanHoa: tài khoản cũ có dữ liệu = Sổ chi tiêu; sổ trống thì chưa chọn chế độ; dữ liệu file chung hỏng bị bỏ', function(){
+  var d = loadData(qcData()); delete d.quyChung;
+  eq(loadData(JSON.parse(JSON.stringify(d))).settings.cheDo, 'full');
+  ok(!('quy' in loadData(JSON.parse(JSON.stringify(d))).journal['2026-10-02'].items[0]), 'không có quỹ thì bỏ cờ quy');
+  var trong = loadData(baseData());
+  ok(trong.settings.cheDo == null, 'sổ trống: hỏi chọn chế độ');
+  var f = ctx.qcChuanHoaFile({ chot: { khoan: { vo: { x: { n: 'sai', k: 'chi', c: 'A', t: 5 }, y: { n: '2026-10-01', k: 'chi', c: 'A', t: -5 }, z: { n: '2026-10-01', k: 'chi', c: 'A', t: 5 } } } }, cho: { tu: 'ai' } });
+  eq(Object.keys(f.chot.khoan.vo).join(), 'z'); eq(f.cho, null);
 });
 
 (async function ketThuc(){

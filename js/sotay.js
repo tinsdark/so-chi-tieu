@@ -579,7 +579,7 @@ function renderSoTay(){
   var editDate = state.editingDate || todayStr();
   // phần tiền trong ngày đang sửa mà do khoản vay/cho vay sinh ra: KHÓA, không cho sửa tay
   // (sửa ở đây thì số ở Sổ tay và tiến độ khoản vay lệch nhau ngay)
-  var hasRefs = state.editingDate && (editEntry.refs||[]).length > 0;
+  var hasRefs = state.editingDate && (editEntry.refs||[]).length > 0;     // kể cả dòng chia đôi Quỹ chung: data-lock cộng lại đúng phần đó khi lưu
 
   var html = '';
   // màn rộng (>=1024px, CSS .cot2): cột trái = tổng quan + ghi nhanh + việc cần làm, cột phải = form + danh sách
@@ -711,6 +711,8 @@ function renderSoTay(){
       return num((state.data.journal[d][catSel[0]] || {})[catSel[1]]) > 0;
     });
   }
+  // ngày chỉ có dòng chia đôi Quỹ chung (khoản của người kia, mình không tiêu gì): không có gì để xem ở Sổ tay (tiền thật)
+  displayDates = displayDates.filter(function(d){ return !qcNgayChiCoBu(state.data.journal[d]); });
   var filterActive = !!(state.soTaySearch || state.soTayFrom || state.soTayTo || state.soTayCat);
 
   html += nhapCardHtml();
@@ -813,7 +815,8 @@ function dlRefHtml(r){
 }
 function dlNgayHtml(d, kemNam){
   var e = state.data.journal[d];
-  var items = entryItems(e), refs = e.refs || [];
+  // dòng chia đôi Quỹ chung không phải tiền ra vào ví (cộng lại bằng 0 trong ngày): không hiện ở Sổ tay
+  var items = entryItems(e), refs = refsThat(e);
   var thu = thuTotal(e), chi = chiTotal(e), mo = (state.soTayDetailDate === d);
   var h = '<section class="dl-day'+(mo ? ' mo' : '')+'" data-date="'+d+'">'
     + '<div class="dl-head" role="button" tabindex="0" aria-expanded="'+mo+'" data-act="stToggleDetail" data-date="'+d+'" title="Số dư cuối ngày, xóa cả ngày">'
@@ -848,8 +851,8 @@ function locTongKet(dates, kw, catSel){
       them(it.kind, it.catId, it.soTien);
     });
     (e.refs || []).forEach(function(rf){
-      var m = REF_MAP[rf.loai];
-      if (!m || (kw && String(rf.note || '').toLowerCase().indexOf(kw) === -1)) return;
+      var m = refMap(rf);
+      if (!m || rf.loai === 'quyBu' || (kw && String(rf.note || '').toLowerCase().indexOf(kw) === -1)) return;
       them(m.kind, m.cat, rf.soTien);
     });
     if (co) r.ngay++;
@@ -1166,7 +1169,7 @@ var HD_KEY = 'chitieu_huongdan_v1';
 function huongDanDaBo(){ try{ return localStorage.getItem(HD_KEY) === '1'; }catch(e){ return false; } }
 function huongDanBo(){ try{ localStorage.setItem(HD_KEY, '1'); }catch(e){} }
 function huongDanBuoc(){
-  var d = state.data, coGd = Object.keys(d.journal || {}).some(function(k){ return entryItems(d.journal[k]).length || (d.journal[k].refs || []).length; });
+  var d = state.data, coGd = Object.keys(d.journal || {}).some(function(k){ return entryItems(d.journal[k]).length || refsThat(d.journal[k]).length; });
   var duDau = (d.wallets || []).some(function(w){ return num(w.soDuDauKy) !== 0; });
   var coHm = (d.categories.chi || []).some(function(c){ return num(c.chiTieu) > 0; });
   return [ { id: 'tien', xong: duDau || coGd, ten: 'Đặt số dư các ví', phu: 'Số tiền thật trong ví, tài khoản lúc bắt đầu dùng sổ.', nut: 'Đặt số dư' },
@@ -1591,7 +1594,7 @@ function handleSoTayAction(act, el){
     var d = el.getAttribute('data-date');
     var eDel = state.data.journal[d];
     if (!eDel) return true;
-    var refsDel = eDel.refs || [];
+    var refsDel = refsThat(eDel);       // dòng chia đôi Quỹ chung không phải giao dịch: tự sinh lại sau khi lưu
     // giao dịch GỐC của khoản vay (nhận tiền vay / cho vay) không được xóa từ đây:
     // xóa thì khoản vay vẫn còn mà tiền thì bốc hơi -> số dư sai
     var goc = refsDel.filter(function(r){ return r.loai === 'nhanTienVay' || r.loai === 'choVay'; });

@@ -303,6 +303,7 @@ var changeSeq = 0;      // tăng mỗi lần dữ liệu đổi, để biết c�
 function scheduleSave(){
   state.dirty = true;
   changeSeq++;
+  if (state.data && typeof qcTinhLaiRefs === 'function') qcTinhLaiRefs(state.data);   // Quỹ chung: dòng chia đôi theo sổ vừa đổi
   invalidateBalanceCache();   // dữ liệu vừa đổi -> cache số dư không còn đúng
   renderSyncStatus();
   saveLocalDraft();
