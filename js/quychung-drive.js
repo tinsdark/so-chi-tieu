@@ -23,6 +23,7 @@ function qcLoiChu(e){
   if (/picker-key/.test(m)) return 'App chưa được cấu hình Google Picker (cần API key), nên chưa tham gia quỹ bằng link được.';
   if (/picker-huy/.test(m)) return 'Bạn chưa chọn file quỹ chung.';
   if (/xung-dot/.test(m)) return 'Người kia vừa đồng bộ cùng lúc. Bấm Làm mới rồi thử lại.';
+  if (/het-gio/.test(m)) return 'Google Drive không trả lời sau ' + Math.round(QC_HET_GIO / 1000) + ' giây. Kiểm tra mạng, chạm dòng trạng thái ở đầu trang để kết nối lại Google rồi thử lại.';
   return 'Đồng bộ quỹ chung lỗi (' + m.slice(0, 60) + '). Thử lại sau.';
 }
 async function qcDriveMeta(fileId){
@@ -172,6 +173,11 @@ var QC_LOI_DOT = {
   'dot-cua-minh': 'Đây là đợt của chính bạn.',
   'da-doi': 'Người kia vừa gửi lại đợt khác. Xem lại rồi chấp nhận.'
 };
+// gửi / chấp nhận / từ chối / rút lại: Drive (hoặc xin lại token Google) treo thì báo lỗi, không để nút mờ mãi không ai biết
+var QC_HET_GIO = 25000;
+function qcHetGio(p){
+  return Promise.race([p, new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('het-gio')); }, QC_HET_GIO); })]);
+}
 async function qcDriveThaoTac(loai, idDaXem){
   var q = state.data.quyChung;
   if (!q || !q.fileId){ return; }
@@ -179,12 +185,12 @@ async function qcDriveThaoTac(loai, idDaXem){
   qcBan(true);
   try{
     var luc = new Date().toISOString(), vai = q.vaiTro, td = qcThayDoi(state.data);
-    var kq = await qcDriveSua(q.fileId, function(f){
+    var kq = await qcHetGio(qcDriveSua(q.fileId, function(f){
       if (loai === 'gui') return qcGui(f, vai, td, luc);
       if (loai === 'chapnhan') return qcChapNhan(f, vai, td, luc, idDaXem);
       if (loai === 'tuchoi') return qcTuChoi(f, vai);
       return qcHuyGui(f, vai);
-    });
+    }));
     qcGhiNhan(kq.f);
     if (kq.loi) toast(QC_LOI_DOT[kq.loi] || kq.loi, { loai: 'warn', giay: 7 });
     else toast({ gui: 'Đã gửi. Chờ người kia chấp nhận.', chapnhan: 'Đã chấp nhận đợt ' + state.data.quyChung.chot.dot + '. Báo cáo đã tính chia đôi.', tuchoi: 'Đã từ chối đợt này.', huy: 'Đã rút lại đợt gửi.' }[loai]);

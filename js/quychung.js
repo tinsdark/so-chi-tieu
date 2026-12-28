@@ -192,7 +192,7 @@ function qcDongBoHtml(){
   else {
     h += qcDsKhoanHtml(td.upsert, td.xoa, q.chot.khoan[toi], 12);
     Object.keys(td.hanMuc).forEach(function(t){ h += '<div class="cc-r"><span>Hạn mức ' + esc(t) + '</span><b>' + qcHmChu(q.chot.hanMuc[t]) + ' → ' + qcHmChu(td.hanMuc[t]) + '</b></div>'; });
-    h += '<div class="dm-btns"><button class="btn sm" data-act="qcGui"' + (ban || benKiaGui ? ' disabled' : '') + '>' + (daGui ? 'Gửi lại (thay đợt đang chờ)' : 'Gửi đồng bộ') + '</button></div>';
+    h += '<div class="dm-btns"><button class="btn sm" data-act="qcGui"' + (ban || benKiaGui ? ' disabled' : '') + '>' + (state.qcUi.ban && accessToken ? 'Đang gửi…' : (daGui ? 'Gửi lại (thay đợt đang chờ)' : 'Gửi đồng bộ')) + '</button></div>';
     if (benKiaGui) h += '<div class="dm-sub">Đang có đợt của ' + qcTenVai(kia) + ' chờ bạn: chấp nhận đợt đó là gửi luôn phần của bạn.</div>';
   }
   var cg = qcChuaGhep(d);
