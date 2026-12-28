@@ -221,7 +221,8 @@ if (typeof document !== 'undefined' && document.addEventListener){
 
 /* ---------- donut: tổng ở giữa, lát cắt bấm được ----------
    items = [{ ten, v, mau }], sel = chỉ số đang chọn (hoặc null), tong = tổng, nhan = chữ giữa */
-function bdDonut(items, sel, tong){
+// act: tên hành động khi chạm lát (mặc định 'bdPick' của thẻ Biểu đồ chi tiêu; Quỹ chung dùng tên riêng)
+function bdDonut(items, sel, tong, act){
   var cx = 90, cy = 90, a = -Math.PI / 2;
   var s = '<svg class="bd-donut" viewBox="0 0 180 180" role="img" aria-label="Biểu đồ vòng theo danh mục"><circle cx="90" cy="90" r="54" class="bd-ring"/>';
   items.forEach(function(it, i){
@@ -234,7 +235,7 @@ function bdDonut(items, sel, tong){
     var d = full
       ? 'M' + p(a, rr) + ' A' + rr + ',' + rr + ' 0 1 1 ' + p(a + Math.PI, rr) + ' A' + rr + ',' + rr + ' 0 1 1 ' + p(a, rr) + ' L' + p(a, r0) + ' A' + r0 + ',' + r0 + ' 0 1 0 ' + p(a + Math.PI, r0) + ' A' + r0
       : 'M' + p(a1, rr) + ' A' + rr + ',' + rr + ' 0 ' + big + ' 1 ' + p(a2, rr) + ' L' + p(a2, r0) + ' A' + r0 + ',' + r0 + ' 0 ' + big + ' 0 ' + p(a1, r0) + 'Z';
-    s += '<path data-act="bdPick" data-i="'+i+'" d="'+d+'" fill="'+it.mau+'" fill-rule="evenodd" opacity="'+(sel == null || sel === i ? 1 : .32)+'"><title>'+esc(it.ten)+'</title></path>';
+    s += '<path data-act="'+(act || 'bdPick')+'" data-i="'+i+'" d="'+d+'" fill="'+it.mau+'" fill-rule="evenodd" opacity="'+(sel == null || sel === i ? 1 : .32)+'"><title>'+esc(it.ten)+'</title></path>';
     a += f * 2 * Math.PI;
   });
   var c = sel != null ? items[sel] : null;
@@ -272,8 +273,8 @@ function bdHBars(items, tong, opt){
 
 /* ---------- lịch nhiệt chi tiêu ----------
    chi[d-1], thu[d-1] cho d = 1..soNgay; denNgay = ngày cuối đã tới (ngày sau đó viền nét đứt);
-   dau = thứ của ngày 1 (0 = T2 ... 6 = CN); sel = ngày đang chọn; mk = 'YYYY-MM' */
-function bdHeat(mk, chi, thu, soNgay, denNgay, dau, sel){
+   dau = thứ của ngày 1 (0 = T2 ... 6 = CN); sel = ngày đang chọn; mk = 'YYYY-MM'; act = hành động khi chạm ngày (mặc định 'bdDay') */
+function bdHeat(mk, chi, thu, soNgay, denNgay, dau, sel, act){
   var mx = Math.max.apply(null, chi.concat([0]));
   var h = '<div class="bd-cal">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(function(d){ return '<div class="dw">'+d+'</div>'; }).join('');
   for (var i = 0; i < dau; i++) h += '<div></div>';
@@ -283,7 +284,7 @@ function bdHeat(mk, chi, thu, soNgay, denNgay, dau, sel){
     var v = chi[d - 1] || 0, date = mk + '-' + pad2(d);
     if (d > denNgay){ h += '<div class="c fut">'+d+'</div>'; continue; }
     var t = mx > 0 ? v / mx : 0, pct = v > 0 ? Math.round((.16 + .84 * Math.pow(t, .8)) * 100) : 0;
-    h += '<div class="c'+(v > 0 ? '' : ' emp')+(d === sel ? ' sel' : '')+(date === todayStr() ? ' today' : '')+(t > .5 ? ' hot' : '')+'" data-act="bdDay" data-date="'+date+'"'
+    h += '<div class="c'+(v > 0 ? '' : ' emp')+(d === sel ? ' sel' : '')+(date === todayStr() ? ' today' : '')+(t > .5 ? ' hot' : '')+'" data-act="'+(act || 'bdDay')+'" data-date="'+date+'"'
       + (v > 0 ? ' style="background:color-mix(in srgb,var(--bd-chi) '+pct+'%,var(--card))"' : '')
       + ' role="button" aria-label="Ngày '+d+': chi '+fmt(Math.round(v))+'">'+d
       + (thu[d - 1] > 0 ? '<span class="g"></span>' : '')

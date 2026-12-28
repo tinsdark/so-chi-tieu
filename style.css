@@ -1976,10 +1976,26 @@ label.dm-row::after{content:"";flex:0 0 7px;width:7px;height:7px;border-right:2p
 .qc-dm-ten{grid-column:1/-1;font-weight:600;font-size:13.5px}
 .qc-dm select{min-width:0}
 .qc-dm .qc-hm-in{min-width:0;width:100%}
-.qc-dm.qc-1{grid-template-columns:1fr 140px}.qc-dm.qc-1 .qc-dm-ten{grid-column:auto}
+.qc-dm.qc-1{grid-template-columns:1fr 140px}.qc-dm.qc-2{grid-template-columns:1fr auto}.qc-dm.qc-1 .qc-dm-ten{grid-column:auto}
 .qc-chon{max-width:520px;margin:24px auto}
 .qc-chon h2{font-size:19px;margin:0 0 12px}
 .qc-chon-o{display:block;width:100%;text-align:left;border:1px solid var(--border);border-radius:14px;background:var(--card);color:inherit;font:inherit;padding:14px;margin-bottom:10px;cursor:pointer}
 .qc-chon-o:hover{border-color:var(--action)}
 .qc-chon-o b{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:4px}
 .qc-chon-o span{color:var(--muted);font-size:13px;line-height:1.45}
+
+/* Quỹ chung: Dòng tiền / Báo cáo (quychung-baocao.js) */
+.qc-seg2{margin:4px 0 12px}
+.qc-tr.qc-3{grid-template-columns:52px 1fr 1fr;font-size:12.5px}
+.qc-sb{display:flex}.qc-sb>i{border-radius:0!important}
+.qc-sb>i.c{background:var(--bd-blue)}.qc-sb>i.v{background:var(--bd-amb)}
+.qc-chu{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.qc-chu i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.qc-chu i.c{background:var(--bd-blue)}.qc-chu i.v{background:var(--bd-amb)}
+.bd-tot.chi{color:var(--bd-chi)}.bd-tot.thu{color:var(--bd-thu)}
+.qc-dn{display:grid;gap:8px}
+.qc-dn>div{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45}
+.qc-dn .ic{flex:none;width:16px;height:16px;margin-top:2px;color:var(--muted)}
+.qc-cb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 12px;margin:6px 0 12px;border-radius:12px;background:var(--row-bal)}
+.qc-cb b{font-size:13.5px}.qc-cb span{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qc-xh{margin:2px 0 10px}

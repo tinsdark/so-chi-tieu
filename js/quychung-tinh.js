@@ -384,8 +384,13 @@ function qcBaoCao(d, mk){
   d = d || state.data;
   var ds = qcDsChot(d).filter(function(x){ return !mk || x.p.n.slice(0, 7) === mk; });
   var r = { mk: mk, ds: ds, chi: 0, thu: 0, vai: { chong: { chi: 0, thu: 0, rong: 0, n: 0 }, vo: { chi: 0, thu: 0, rong: 0, n: 0 } }, theoCat: { chi: {}, thu: {} } };
-  var tenHien = { chi: {}, thu: {} };      // gộp tên khác hoa / thường của hai người về một dòng (tên gặp trước)
-  var tenCat = function(k, c){ var l = c.toLowerCase(); return tenHien[k][l] || (tenHien[k][l] = c); };
+  // gộp tên khác hoa / thường của hai người về một dòng; tên hiện: bản viết hoa chữ đầu nếu có, không thì bản gặp trước
+  var tenHien = { chi: {}, thu: {} };
+  ds.forEach(function(x){
+    var l = x.p.c.toLowerCase(), cu = tenHien[x.p.k][l];
+    if (!cu || (cu.charAt(0) === cu.charAt(0).toLowerCase() && x.p.c.charAt(0) !== x.p.c.charAt(0).toLowerCase())) tenHien[x.p.k][l] = x.p.c;
+  });
+  var tenCat = function(k, c){ return tenHien[k][c.toLowerCase()]; };
   ds.forEach(function(x){
     var p = x.p, ten = tenCat(p.k, p.c), o = r.theoCat[p.k][ten] = r.theoCat[p.k][ten] || { chong: 0, vo: 0, tong: 0 };
     o[x.vai] += p.t; o.tong += p.t;
@@ -420,5 +425,74 @@ function qcDongTienThang(d, mk, soThang){
     var m = monthKeyAdd(mk, -i), b = qcBaoCao(d, m);
     out.push({ mk: m, thu: b.thu, chi: b.chi, moiNguoi: b.moiNguoi, chong: b.vai.chong.rong, vo: b.vai.vo.rong });
   }
+  return out;
+}
+
+/* ---- số liệu cho Dòng tiền / Báo cáo quỹ (chỉ khoản đã chốt) ---- */
+// tháng sớm nhất có khoản đã chốt ('' nếu chưa có)
+function qcThangDau(d){
+  var mn = '';
+  qcDsChot(d).forEach(function(x){ var m = x.p.n.slice(0, 7); if (!mn || m < mn) mn = m; });
+  return mn;
+}
+// các tháng để vẽ, tới mk: tối đa toiDa tháng, không lùi qua tháng có khoản đầu tiên; luôn có ít nhất mk
+function qcDsThang(d, mk, toiDa){
+  var dau = qcThangDau(d), out = [];
+  for (var i = toiDa - 1; i >= 0; i--){
+    var m = monthKeyAdd(mk, -i);
+    if (i > 0 && (!dau || m < dau)) continue;
+    out.push(m);
+  }
+  return out;
+}
+// theo ngày trong tháng mk: chi[], thu[] (chỉ số 0 = ngày 1), khoản từng ngày, ngày chi nhiều nhất
+function qcTheoNgay(d, mk){
+  var y = +mk.slice(0, 4), m = +mk.slice(5, 7), soNgay = new Date(y, m, 0).getDate();
+  var r = { soNgay: soNgay, chi: [], thu: [], khoan: {}, nhieuNhat: '', soNgayChi: 0 };
+  for (var i = 0; i < soNgay; i++){ r.chi.push(0); r.thu.push(0); }
+  qcDsChot(d).forEach(function(x){
+    if (x.p.n.slice(0, 7) !== mk) return;
+    var i = +x.p.n.slice(8, 10) - 1;
+    r[x.p.k][i] += x.p.t;
+    (r.khoan[x.p.n] = r.khoan[x.p.n] || []).push(x);
+  });
+  var mx = 0;
+  r.chi.forEach(function(v, i){ if (v > 0) r.soNgayChi++; if (v > mx){ mx = v; r.nhieuNhat = mk + '-' + pad2(i + 1); } });
+  return r;
+}
+// cân bằng lũy kế từ tháng đầu tới hết tháng denMk: mỗi tháng Chồng trả ròng hơn / kém phần mình bao nhiêu, cộng dồn
+function qcCanBang(d, denMk){
+  var dau = qcThangDau(d), r = { thang: [], chi: 0, thu: 0, rong: 0, chong: 0, vo: 0, moiNguoi: 0, lech: 0 };
+  if (!dau || denMk < dau) return r;
+  for (var m = dau; m <= denMk; m = monthKeyAdd(m, 1)){
+    var b = qcBaoCao(d, m);
+    r.chi += b.chi; r.thu += b.thu; r.chong += b.vai.chong.rong; r.vo += b.vai.vo.rong;
+    r.lech += b.lech;
+    r.thang.push({ mk: m, lech: b.lech, luyKe: r.lech, moiNguoi: b.moiNguoi });
+  }
+  r.rong = r.chi - r.thu; r.moiNguoi = r.rong / 2;
+  return r;
+}
+// điều đáng chú ý của tháng mk: [{ ic, tx }]
+function qcDiemNhan(d, mk){
+  var b = qcBaoCao(d, mk), out = [];
+  if (!b.ds.length) return out;
+  var chi = b.ds.filter(function(x){ return x.p.k === 'chi'; }).sort(function(a, c){ return c.p.t - a.p.t; });
+  if (chi.length) out.push({ ic: 'arrow-up', tx: 'Khoản lớn nhất: ' + chi[0].p.c + (chi[0].p.g ? ' (' + chi[0].p.g + ')' : '') + ' ' + fmt(chi[0].p.t) + ', ' + qcTenVai(chi[0].vai) + ' trả ngày ' + chi[0].p.n.slice(8, 10) + '/' + chi[0].p.n.slice(5, 7) + '.' });
+  var tr = qcBaoCao(d, monthKeyAdd(mk, -1)), tang = null;
+  Object.keys(b.theoCat.chi).forEach(function(t){
+    var truoc = 0;
+    Object.keys(tr.theoCat.chi).forEach(function(u){ if (u.toLowerCase() === t.toLowerCase()) truoc = tr.theoCat.chi[u].tong; });
+    var nay = b.theoCat.chi[t].tong;
+    if (truoc > 0 && nay - truoc >= 100000 && nay / truoc >= 1.2 && (!tang || nay - truoc > tang.them)) tang = { ten: t, truoc: truoc, nay: nay, them: nay - truoc };
+  });
+  if (tang) out.push({ ic: 'trend', tx: tang.ten + ' tăng ' + Math.round((tang.nay / tang.truoc - 1) * 100) + '% so với tháng trước (' + fmt(tang.truoc) + ' → ' + fmt(tang.nay) + ').' });
+  var ng = qcTheoNgay(d, mk);
+  if (ng.nhieuNhat) out.push({ ic: 'calendar', tx: 'Ngày chi nhiều nhất: ' + ng.nhieuNhat.slice(8, 10) + '/' + ng.nhieuNhat.slice(5, 7) + ', ' + fmt(ng.chi[+ng.nhieuNhat.slice(8, 10) - 1]) + ' (' + ng.khoan[ng.nhieuNhat].filter(function(x){ return x.p.k === 'chi'; }).length + ' khoản).' });
+  b.hanMuc.forEach(function(h){
+    if (h.pt > 100) out.push({ ic: 'alert', tx: 'Vượt hạn mức ' + h.ten + ' ' + fmt(h.da - h.muc) + ' (' + Math.round(h.pt) + '%).' });
+    else if (h.pt >= 85) out.push({ ic: 'alert', tx: h.ten + ' đã dùng ' + Math.round(h.pt) + '% hạn mức, còn ' + fmt(h.muc - h.da) + '.' });
+  });
+  if (Math.abs(b.lech) >= 1) out.push({ ic: 'scale', tx: 'Tháng này ' + qcTenVai(b.lech > 0 ? 'chong' : 'vo') + ' trả nhiều hơn phần mình ' + fmt(Math.round(Math.abs(b.lech))) + '.' });
   return out;
 }

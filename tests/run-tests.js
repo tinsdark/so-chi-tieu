@@ -38,7 +38,7 @@ var ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 
-['state.js', 'quychung-tinh.js', 'lock.js', 'drive-sync.js', 'amlich.js', 'vayno-tinh.js', 'qr.js', 'vayno.js', 'dongtien.js', 'sotay.js', 'bieudo.js', 'nhan.js', 'nhachan.js', 'doisoat.js', 'thetindung.js', 'nguoi.js', 'nhap.js', 'danhmuc.js', 'ngansach.js', 'mophong.js', 'theongay.js', 'tongket.js', 'congcu.js', 'giocong.js', 'ngaytudo.js', 'tet.js', 'loihua.js', 'somung.js', 'dodac.js', 'dautu.js', 'quychung.js', 'quychung-drive.js', 'tietkiem.js', 'ht.js', 'tim.js', 'canhbao.js', 'chuong.js', 'hienthi.js', 'diemnhan.js', 'phienban.js'].forEach(function(f){
+['state.js', 'quychung-tinh.js', 'lock.js', 'drive-sync.js', 'amlich.js', 'vayno-tinh.js', 'qr.js', 'vayno.js', 'dongtien.js', 'sotay.js', 'bieudo.js', 'nhan.js', 'nhachan.js', 'doisoat.js', 'thetindung.js', 'nguoi.js', 'nhap.js', 'danhmuc.js', 'ngansach.js', 'mophong.js', 'theongay.js', 'tongket.js', 'congcu.js', 'giocong.js', 'ngaytudo.js', 'tet.js', 'loihua.js', 'somung.js', 'dodac.js', 'dautu.js', 'quychung.js', 'quychung-baocao.js', 'quychung-drive.js', 'tietkiem.js', 'ht.js', 'tim.js', 'canhbao.js', 'chuong.js', 'hienthi.js', 'diemnhan.js', 'phienban.js'].forEach(function(f){
   var code = fs.readFileSync(path.join(JS_DIR, f), 'utf8');
   vm.runInContext(code, ctx, { filename: f });
 });
@@ -8691,6 +8691,65 @@ testAsync('Quỹ chung: banner đợt mới tự hiện khi đồng bộ nền �
     d.quyChung.cho.tu = 'chong'; eq(ctx.qcBannerHtml(), '', 'đợt mình gửi đang chờ: không banner');
     d.quyChung.cho.tt = 'tuchoi'; ok(ctx.qcBannerHtml().indexOf('đã từ chối') >= 0, 'bị từ chối: có banner');
   } finally { ctx.driveFetch = df0; ctx.toast = t0; ctx.accessToken = null; ctx.state.dirty = false; ctx.state.tab = tab0; ctx.state.ccTrang = ''; ctx.state.qcUi.tab = 'dongbo'; ctx.bannerHtml = bn0; ctx.chuyenTab = ct0; ctx.window.scrollTo = st0; }
+});
+
+// quỹ đã chốt 2 tháng: 09/2026 (Chồng 400k, Vợ 600k Ăn uống), 10/2026 (Chồng 950k Ăn uống; Vợ 290k Ăn uống + 150k Đi chợ, thu 40k)
+function qcHaiThang(){
+  var d = baseData();
+  d.quyChung = { id: 'q1', fileId: 'f1', vaiTro: 'chong', dm: { chi: [], thu: [] }, chot: { dot: 2, luc: '2026-10-05T10:00', hanMuc: { 'Ăn uống': 1300000 }, lichSu: [], khoan: {
+    chong: { a1: { n: '2026-10-02', k: 'chi', c: 'Ăn uống', t: 950000, g: 'Đi chợ' }, c2: { n: '2026-09-05', k: 'chi', c: 'Ăn uống', t: 400000, g: '' } },
+    vo: { v1: { n: '2026-10-03', k: 'chi', c: 'ăn uống', t: 290000, g: '' }, v2: { n: '2026-10-03', k: 'chi', c: 'Đi chợ', t: 150000, g: '' },
+          v3: { n: '2026-09-20', k: 'chi', c: 'Ăn uống', t: 600000, g: '' }, v4: { n: '2026-10-05', k: 'thu', c: 'Hoàn tiền', t: 40000, g: '' } } } } };
+  return loadData(d);
+}
+test('Quỹ chung báo cáo: tháng đầu, dãy tháng, theo ngày, cân bằng lũy kế, điều đáng chú ý', function(){
+  setToday('2026-10-15');
+  try{
+    var d = qcHaiThang();
+    eq(ctx.qcThangDau(d), '2026-09');
+    eq(ctx.qcDsThang(d, '2026-10', 12).join(), '2026-09,2026-10', 'không lùi qua tháng đầu');
+    eq(ctx.qcDsThang(d, '2026-08', 12).join(), '2026-08', 'trước tháng đầu: chỉ tháng đang xem');
+    var ng = ctx.qcTheoNgay(d, '2026-10');
+    eq(ng.soNgay, 31); eq(ng.chi[1], 950000); eq(ng.chi[2], 440000); eq(ng.thu[4], 40000);
+    eq(ng.nhieuNhat, '2026-10-02'); eq(ng.soNgayChi, 2); eq(ng.khoan['2026-10-03'].length, 2);
+    var cb = ctx.qcCanBang(d, '2026-10');
+    eq(cb.thang.length, 2);
+    eq(cb.thang[0].lech, -100000, 'T9: Chồng 400k − mỗi người 500k');
+    eq(cb.thang[1].lech, 275000, 'T10: Chồng 950k − mỗi người 675k');
+    eq(cb.thang[1].luyKe, 175000); eq(cb.lech, 175000);
+    eq(cb.rong, 2350000); eq(cb.moiNguoi, 1175000); eq(cb.chong, 1350000); eq(cb.vo, 1000000);
+    eq(ctx.qcCanBang(d, '2026-08').thang.length, 0, 'trước tháng đầu: trống');
+    var dn = ctx.qcDiemNhan(d, '2026-10').map(function(x){ return x.tx; });
+    ok(/Khoản lớn nhất: Ăn uống \(Đi chợ\) 950\.000/.test(dn[0]), dn[0]);
+    ok(dn.some(function(t){ return /^Ăn uống tăng 24%/.test(t); }), 'danh mục tăng mạnh (gộp hoa / thường): ' + dn.join(' | '));
+    ok(dn.some(function(t){ return /^Ngày chi nhiều nhất: 02\/10/.test(t); }), 'ngày chi nhiều nhất');
+    ok(dn.some(function(t){ return /Ăn uống đã dùng 95% hạn mức/.test(t); }), 'sắp hết hạn mức');
+    ok(dn.some(function(t){ return /Chồng trả nhiều hơn phần mình 275\.000/.test(t); }), 'ai trả nhiều hơn');
+    eq(ctx.qcDiemNhan(d, '2026-08').length, 0, 'tháng không có khoản: không có điều gì');
+  } finally { setToday('2026-10-01'); }
+});
+test('Quỹ chung: Dòng tiền (tháng / ngày / danh mục) và Báo cáo vẽ được, biểu đồ dùng hành động riêng', function(){
+  setToday('2026-10-15');
+  var ui0 = JSON.parse(JSON.stringify(ctx.state.qcUi));
+  try{
+    qcHaiThang(); ctx.state.qcUi.thang = '2026-10';
+    ctx.state.qcUi.dt = 'thang'; var h = ctx.qcDongTienHtml();
+    ok(h.indexOf('svg') >= 0 && h.indexOf('Từng tháng') >= 0 && h.indexOf('T10/26') >= 0 && h.indexOf('T8/26') < 0, 'theo tháng: biểu đồ + bảng, không có tháng trống trước khi lập quỹ');
+    ctx.state.qcUi.dt = 'ngay'; h = ctx.qcDongTienHtml();
+    ok(h.indexOf('data-act="qcNgay"') >= 0 && h.indexOf('data-act="bdDay"') < 0, 'lịch nhiệt dùng qcNgay');
+    ok(h.indexOf('Thứ Sáu, 02/10') >= 0, 'mặc định chọn ngày chi nhiều nhất');
+    ctx.state.qcUi.ngay = '2026-10-03'; h = ctx.qcDongTienHtml();
+    ok(h.indexOf('Đi chợ') >= 0 && h.indexOf('Vợ trả') >= 0, 'khoản của ngày đã chọn');
+    ctx.state.qcUi.dt = 'dm'; h = ctx.qcDongTienHtml();
+    ok(h.indexOf('qc-sb') >= 0 && h.indexOf('Thu theo danh mục') >= 0 && h.indexOf('so với tháng trước') >= 0, 'danh mục: thanh Chồng / Vợ + so tháng trước');
+    var b = ctx.qcBaoCaoHtml();
+    ['Báo cáo quỹ', 'Tổng kết tháng 10/2026', 'Điều đáng chú ý', 'Chi theo danh mục', 'Xu hướng chi', 'Cân bằng từ lúc lập quỹ', 'data-act="qcBdPick"'].forEach(function(x){ ok(b.indexOf(x) >= 0, 'báo cáo có: ' + x); });
+    ok(b.indexOf('data-act="bdPick"') < 0, 'không đụng biểu đồ của Sổ tay');
+    ctx.state.qcUi.bdVai = 'vo'; ctx.state.qcUi.bdKieu = 'thanh';
+    ok(ctx.qcBdDanhMucHtml(ctx.state.data, '2026-10').indexOf('Chỉ các khoản Vợ trả') >= 0, 'lọc phần của Vợ');
+    ctx.state.data.quyChung.chot.khoan = { chong: {}, vo: {} };
+    ok(ctx.qcBaoCaoHtml().indexOf('Cân bằng từ lúc lập quỹ') < 0 && ctx.qcDongTienHtml().indexOf('Chưa có khoản nào đã đồng bộ') >= 0, 'chưa đồng bộ: chỉ thẻ đầu, không vẽ biểu đồ rỗng');
+  } finally { ctx.state.qcUi = ui0; setToday('2026-10-01'); }
 });
 
 (async function ketThuc(){

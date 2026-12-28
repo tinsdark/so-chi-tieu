@@ -8,7 +8,7 @@
    Cần state.js, quychung-tinh.js, vayno.js (vnF, vnSheetKhung), danhmuc.js (dmHead, dmSec, dmMoney), congcu.js (renderCongCu) load trước.
    ==================================================================== */
 
-state.qcUi = { tab: 'dongbo', thang: '', form: null, ban: false, moi: '', lanDoc: 0 };
+state.qcUi = { tab: 'dongbo', thang: '', form: null, ban: false, moi: '', lanDoc: 0, dt: 'thang', ngay: '', bdVai: '', bdKieu: 'vong', bdSel: null, xhCat: '' };   // dt…xhCat: quychung-baocao.js
 var QC_TAB = [['dongbo', 'Đồng bộ'], ['dongtien', 'Dòng tiền'], ['baocao', 'Báo cáo']];
 var QC_MOI_KEY = 'chitieu_quy_moi_v1';            // mã file quỹ lấy từ link mời (?quy=...), chờ người dùng bấm tham gia
 
@@ -246,92 +246,12 @@ function qcLichSuToiHtml(){
   return h + '</div>';
 }
 
-/* ---- Báo cáo: Chung / Vợ / Chồng ---- */
+/* ---- chọn tháng (Báo cáo / Dòng tiền) ---- */
 function qcThangNavHtml(mk){
   return '<div class="qc-thang"><button type="button" data-act="qcThang" data-v="-1" aria-label="Tháng trước">‹</button><b>' + monthLabel(mk) + '</b>'
     + '<button type="button" data-act="qcThang" data-v="1" aria-label="Tháng sau">›</button></div>';
 }
-function qcBaoCaoHtml(){
-  var d = state.data, mk = qcThangXem(), b = qcBaoCao(d, mk), q = d.quyChung;
-  var h = '<div class="card dm-card cc-card qc-card">' + dmHead('Báo cáo quỹ', qcThangNavHtml(mk))
-    + '<div class="dm-sub">Chỉ tính các khoản đã đồng bộ (đồng bộ gần nhất ' + (q.chot.luc ? qcGio(q.chot.luc) : 'chưa có') + ').</div>';
-  if (!b.ds.length) return h + '<div class="empty">Tháng này chưa có khoản nào đã đồng bộ.</div></div>';
-  var kpi = function(nhan, v, lop, phu){ return '<div><small>' + nhan + '</small><b' + (lop ? ' class="' + lop + '"' : '') + '>' + v + '</b>' + (phu ? '<em class="muted">' + phu + '</em>' : '') + '</div>'; };
-  h += dmSec('Chung') + '<div class="bd-kpi">' + kpi('Tổng chi', fmt(b.chi), 'chi', b.ds.length + ' khoản') + kpi('Tổng thu', fmt(b.thu), 'thu', 'hoàn tiền, bán lại…')
-    + kpi('Chi ròng', fmt(Math.round(b.rong)), '', 'chi − thu') + kpi('Mỗi người', fmt(Math.round(b.moiNguoi)), '', 'chi ròng ÷ 2') + '</div>';
-  ['vo', 'chong'].forEach(function(v){
-    var o = b.vai[v], lech = o.rong - b.moiNguoi;
-    h += dmSec(qcTenVai(v)) + '<div class="cc-r"><span>Đã chi</span>' + qcTienHtml(o.chi, 'chi') + '</div><div class="cc-r"><span>Đã thu</span>' + qcTienHtml(o.thu, 'thu') + '</div>'
-      + '<div class="cc-r"><span>Đã trả ròng</span><b>' + fmt(Math.round(o.rong)) + '</b></div>'
-      + '<div class="cc-r"><span>So với phần mình (' + fmt(Math.round(b.moiNguoi)) + ')</span><b class="muted">' + (Math.abs(lech) < 1 ? 'vừa đúng' : (lech > 0 ? 'trả nhiều hơn ' : 'trả ít hơn ') + fmt(Math.round(Math.abs(lech)))) + '</b></div>';
-  });
-  h += dmSec('Theo danh mục') + '<div class="qc-tbl" role="table"><div class="qc-tr qc-th" role="row"><span>Danh mục</span><span>' + qcTenVai('chong') + '</span><span>' + qcTenVai('vo') + '</span><span>Chung</span></div>';
-  ['chi', 'thu'].forEach(function(k){
-    Object.keys(b.theoCat[k]).sort(function(x, y){ return b.theoCat[k][y].tong - b.theoCat[k][x].tong; }).forEach(function(t){
-      var o = b.theoCat[k][t];
-      h += '<div class="qc-tr" role="row"><span>' + (k === 'thu' ? 'Thu · ' : '') + esc(t) + '<small>mỗi người ' + soGt(o.tong / 2) + '</small></span><span>' + soGt(o.chong) + '</span><span>' + soGt(o.vo) + '</span><span class="' + k + '">' + soGt(o.tong) + '</span></div>';
-    });
-  });
-  h += '</div>';
-  if (b.hanMuc.length){
-    h += dmSec('Hạn mức (tổng hai người)');
-    b.hanMuc.forEach(function(r){
-      var muc = r.pt > 100 ? 'over' : (r.pt >= 85 ? 'warn' : '');
-      h += '<div class="qc-hm"><div class="cc-r" style="border:none"><span>' + esc(r.ten) + '</span><b>' + fmt(r.da) + ' / ' + fmt(r.muc) + ' · ' + Math.round(r.pt) + '%</b></div>'
-        + '<div class="hero-bar"><i class="' + muc + '" style="width:' + Math.min(100, Math.round(r.pt)) + '%"></i></div></div>';
-    });
-  }
-  var hm0 = b.hanMuc[0];
-  h += giaiThichSo([
-    { ten: 'Chi ròng', ct: 'Tổng chi của cả hai − tổng thu của cả hai.', pt: ptCong([b.chi, -b.thu], b.rong) },
-    { ten: 'Mỗi người', ct: 'Chi ròng ÷ 2. Báo cáo cá nhân của mỗi người (Sổ chi tiêu) dùng đúng số này cho phần chung.', pt: soGt(b.rong) + ' ÷ 2 = ' + soGt(b.moiNguoi) },
-    { ten: qcTenVai('chong') + ' so với phần mình', ct: 'Chồng đã trả ròng − mỗi người. Chỉ để biết, không ai phải chuyển bù.', pt: ptCong([b.vai.chong.rong, -b.moiNguoi], b.lech) },
-    hm0 ? { ten: 'Hạn mức ' + hm0.ten, ct: 'Chi của cả hai ở danh mục quỹ này ÷ hạn mức.', pt: soGt(hm0.chong) + ' + ' + soGt(hm0.vo) + ' = ' + soGt(hm0.da) + ' ÷ ' + soGt(hm0.muc) + ' = ' + Math.round(hm0.pt) + '%' } : null
-  ], 'Cách tính các số này');
-  return h + '</div>';
-}
-
-/* ---- Dòng tiền ---- */
-function qcDongTienHtml(){
-  var d = state.data, mk = qcThangXem(), h = '';
-  if (qcLaSoQuy()) h += qcViDongTienHtml(mk);
-  h += '<div class="card dm-card cc-card qc-card">' + dmHead('Dòng tiền quỹ chung', qcLaSoQuy() ? '' : qcThangNavHtml(mk))
-    + '<div class="dm-sub">Khoản đã đồng bộ của cả hai, theo ngày phát sinh. Lũy kế = thu − chi cộng dồn trong tháng.</div>';
-  var ngay = qcDongTienNgay(d, mk);
-  if (!ngay.length) h += '<div class="empty">Tháng này chưa có khoản nào đã đồng bộ.</div>';
-  else {
-    h += '<div class="qc-tbl"><div class="qc-tr qc-th"><span>Ngày</span><span>Chi</span><span>Thu</span><span>Lũy kế</span></div>';
-    ngay.forEach(function(r){ h += '<div class="qc-tr"><span>' + ngayVN(r.ngay).slice(0, 5) + '</span><span class="chi">' + (r.chi ? soGt(r.chi) : '') + '</span><span class="thu">' + (r.thu ? soGt(r.thu) : '') + '</span><span>' + soGt(r.luyKe) + '</span></div>'; });
-    h += '</div>';
-  }
-  var th = qcDongTienThang(d, mk, 6);
-  h += dmSec('6 tháng gần nhất') + '<div class="qc-tbl"><div class="qc-tr qc-th"><span>Tháng</span><span>Chi</span><span>Thu</span><span>Mỗi người</span></div>';
-  th.forEach(function(r){ h += '<div class="qc-tr"><span>' + r.mk.slice(5) + '/' + r.mk.slice(2, 4) + ((r.chong || r.vo) ? '<small>Chồng ' + soGt(r.chong) + ' · Vợ ' + soGt(r.vo) + '</small>' : '') + '</span><span class="chi">' + soGt(r.chi) + '</span><span class="thu">' + soGt(r.thu) + '</span><span>' + soGt(r.moiNguoi) + '</span></div>'; });
-  return h + '</div></div>';
-}
-// Sổ quỹ: ví quỹ của chính mình trong tháng (tiền thật: nạp, chi, thu, số dư)
-function qcViDongTienHtml(mk){
-  var d = state.data, nap = 0, chi = 0, thu = 0, rows = [];
-  Object.keys(d.journal).filter(function(x){ return monthKey(x) === mk; }).sort().forEach(function(date){
-    var r = { ngay: date, nap: 0, chi: 0, thu: 0 };
-    entryItems(d.journal[date]).forEach(function(it){
-      var v = num(it.soTien);
-      if (it.kind === 'thu' && it.catId === QC_NAP) r.nap += v; else if (it.kind === 'thu') r.thu += v; else r.chi += v;
-    });
-    nap += r.nap; chi += r.chi; thu += r.thu; r.du = balanceAt(date); rows.push(r);
-  });
-  var dau = balanceBeforeMonth(mk), cuoi = balanceAtEndOfMonth(mk);
-  var h = '<div class="card dm-card cc-card qc-card">' + dmHead('Ví quỹ của bạn', qcThangNavHtml(mk))
-    + '<div class="bd-kpi"><div><small>Đầu tháng</small><b>' + fmt(Math.round(dau)) + '</b></div><div><small>Cuối tháng</small><b' + (cuoi < 0 ? ' class="chi"' : '') + '>' + fmt(Math.round(cuoi)) + '</b></div>'
-    + '<div><small>Đã nạp</small><b>' + fmt(Math.round(nap)) + '</b></div><div><small>Chi / thu</small><b><span class="chi">' + soGt(chi) + '</span> / <span class="thu">' + soGt(thu) + '</span></b></div></div>';
-  if (rows.length){
-    h += '<div class="qc-tbl"><div class="qc-tr qc-5 qc-th"><span>Ngày</span><span>Nạp</span><span>Chi</span><span>Thu</span><span>Số dư</span></div>';
-    rows.forEach(function(r){ h += '<div class="qc-tr qc-5"><span>' + ngayVN(r.ngay).slice(0, 5) + '</span><span>' + (r.nap ? soGt(r.nap) : '') + '</span><span class="chi">' + (r.chi ? soGt(r.chi) : '') + '</span><span class="thu">' + (r.thu ? soGt(r.thu) : '') + '</span><span>' + soGt(r.du) + '</span></div>'; });
-    h += '</div>';
-  }
-  h += giaiThichSo([{ ten: 'Cuối tháng', ct: 'Đầu tháng + nạp + thu − chi.', pt: ptCong([dau, nap, thu, -chi], cuoi) }], 'Cách tính');
-  return h + '</div>';
-}
+// Báo cáo, Dòng tiền, ví quỹ: quychung-baocao.js
 
 /* ---- Cài đặt: Danh mục quỹ chung (Sổ chi tiêu) / Hạn mức quỹ (Sổ quỹ) ---- */
 function qcHmHienTai(ten){
@@ -351,7 +271,8 @@ function qcDanhMucCardHtml(){
   if (!q) return '';
   var soQuy = qcLaSoQuy(), h = '<div class="card dm-card qc-card">' + dmHead(soQuy ? 'Hạn mức quỹ chung' : 'Danh mục quỹ chung')
     + '<div class="dm-sub">' + (soQuy ? 'Hạn mức tính trên tổng chi của cả hai người. Sửa xong đi theo đợt đồng bộ sau; người kia chấp nhận thì cả hai dùng cùng mức.'
-      : 'Đặt tên trùng với danh mục của người kia (VD "Ăn uống"), rồi ghép với danh mục của bạn: khoản của người kia vào báo cáo của bạn ở danh mục đó (một nửa). Hạn mức tính trên tổng hai người, đi theo đợt đồng bộ.') + '</div>';
+      : 'Đặt tên trùng với danh mục của người kia (VD "Ăn uống"), rồi ghép với danh mục của bạn: khoản của người kia vào báo cáo của bạn ở danh mục đó (một nửa). Hạn mức tính trên tổng hai người, đi theo đợt đồng bộ.')
+    + ' <b>Tự lưu</b>: chọn ghép xong, hoặc nhập hạn mức rồi bấm ra ngoài / bấm Xong trên bàn phím là đã lưu, không cần bấm Lưu.</div>';
   var kinds = soQuy ? ['chi'] : ['chi', 'thu'];
   kinds.forEach(function(kind){
     h += dmSec(kind === 'chi' ? 'Khoản chi' : 'Khoản thu');
@@ -362,7 +283,7 @@ function qcDanhMucCardHtml(){
     }) : [];
     if (!ds.length) h += '<div class="empty" style="text-align:left">' + (soQuy ? 'Chưa có danh mục chi. Thêm ở thẻ bên cạnh.' : 'Chưa có.') + '</div>';
     ds.forEach(function(x, i){
-      h += '<div class="qc-dm' + (soQuy ? ' qc-1' : '') + '"><span class="qc-dm-ten">' + esc(x.ten) + (kind === 'chi' && qcHmCho(x.ten) ? ' <em class="qc-sua">chờ đồng bộ</em>' : '') + '</span>';
+      h += '<div class="qc-dm' + (soQuy ? ' qc-1' : (kind === 'thu' ? ' qc-2' : '')) + '"><span class="qc-dm-ten">' + esc(x.ten) + (kind === 'chi' && qcHmCho(x.ten) ? ' <em class="qc-sua">chờ đồng bộ</em>' : '') + '</span>';
       if (!soQuy) h += '<select data-act="qcGhepDoi" data-kind="' + kind + '" data-i="' + i + '" aria-label="Ghép với danh mục của bạn"><option value="">— chưa ghép —</option>'
         + qaCats(kind).map(function(c){ return '<option value="' + esc(c.id) + '"' + (c.id === x.ghep ? ' selected' : '') + '>' + esc(c.ten) + '</option>'; }).join('') + '</select>';
       if (kind === 'chi') h += '<input type="text" inputmode="numeric" autocomplete="off" class="money qc-hm-in" data-act="qcHmDoi" data-ten="' + esc(x.ten) + '" value="' + veSo(qcHmHienTai(x.ten) || '') + '" placeholder="Hạn mức" aria-label="Hạn mức tháng ' + esc(x.ten) + '">';
@@ -552,7 +473,14 @@ function handleQuyChungAction(act, el){
   else if (act === 'qcMoDongBo') qcMoDongBo();
   else if (act === 'qaQuyCat'){ qaQuyCatChon(attr('data-ten')); qaVeLai(); }
   else if (act === 'qcTab'){ state.qcUi.tab = attr('data-v'); ve(); }
-  else if (act === 'qcThang'){ state.qcUi.thang = monthKeyAdd(qcThangXem(), num(attr('data-v'))); ve(); }
+  else if (act === 'qcThang'){ state.qcUi.thang = monthKeyAdd(qcThangXem(), num(attr('data-v'))); state.qcUi.ngay = ''; state.qcUi.bdSel = null; ve(); }
+  // Dòng tiền / Báo cáo quỹ (quychung-baocao.js)
+  else if (act === 'qcDt'){ state.qcUi.dt = attr('data-v'); ve(); }
+  else if (act === 'qcNgay'){ state.qcUi.ngay = attr('data-date'); ve(); }
+  else if (act === 'qcBdVai'){ state.qcUi.bdVai = attr('data-v'); state.qcUi.bdSel = null; ve(); }
+  else if (act === 'qcBdKieu'){ state.qcUi.bdKieu = attr('data-v'); ve(); }
+  else if (act === 'qcBdPick'){ var iP = num(attr('data-i')); state.qcUi.bdSel = state.qcUi.bdSel === iP ? null : iP; ve(); }
+  else if (act === 'qcXhCat'){ state.qcUi.xhCat = attr('data-v'); ve(); }
   else if (act === 'qcXemHet'){ state.qcUi.xemHet = true; ve(); }
   else if (act === 'qcChonCheDo' || act === 'qcDoiCheDo'){
     qcDatCheDo(attr('data-v'));
@@ -639,6 +567,8 @@ function handleQuyChungChange(el){
     var x = q.dm[el.getAttribute('data-kind') === 'thu' ? 'thu' : 'chi'][num(el.getAttribute('data-i'))];
     if (!x) return true;
     x.ghep = el.value || ''; scheduleSave(); renderDanhMuc();
+    var kG = el.getAttribute('data-kind') === 'thu' ? 'thu' : 'chi';
+    toast(x.ghep ? 'Đã lưu: "' + x.ten + '" ghép với "' + catTen(kG, x.ghep) + '".' : 'Đã lưu: "' + x.ten + '" chưa ghép (khoản của người kia ở đây không vào báo cáo của bạn).');
     return true;
   }
   if (act === 'qcHmDoi'){

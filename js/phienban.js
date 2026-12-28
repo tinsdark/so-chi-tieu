@@ -8,6 +8,9 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.28.2', ngay: '2026-12-28', ten: 'Quỹ chung: Dòng tiền và Báo cáo đầy đủ hơn',
+    muc: ['Dòng tiền quỹ có 3 cách xem. Theo tháng: biểu đồ cột chi / thu tới 12 tháng kèm đường trung bình, bảng từng tháng. Theo ngày: lịch chi từng ngày, chạm ngày để xem các khoản và ai trả. Danh mục: chi / thu từng danh mục, thanh chia phần Chồng / Vợ, so với tháng trước. Không còn hiện các tháng trống trước khi lập quỹ.',
+          'Báo cáo quỹ thêm: Tổng kết tháng so với tháng trước kèm điều đáng chú ý (khoản lớn nhất, danh mục tăng mạnh, ngày chi nhiều nhất, sắp hết hạn mức); biểu đồ vòng / thanh theo danh mục, lọc Chung / Vợ / Chồng; Xu hướng chi 6 tháng theo từng danh mục; Cân bằng từ lúc lập quỹ: ai đã trả nhiều hơn phần mình bao nhiêu, theo từng tháng (chỉ để biết, không chuyển bù).'] },
   { ban: '2026.12.28', ngay: '2026-12-28', ten: 'Quỹ chung cho hai người',
     muc: ['Công cụ → Quỹ chung: tạo quỹ, nhập Gmail người kia để mời. Ghi khoản ở Sổ tay như thường, tick "Ghi quỹ chung" và chọn danh mục quỹ. Tiền vẫn trừ ví như thường.',
           'Bấm "Gửi đồng bộ", người kia "Chấp nhận cả đợt" (hoặc từ chối) thì cả hai mới thấy số của nhau. Sau đó Báo cáo, hạn mức, "Hôm nay còn tiêu được" tính phần chung là (Chồng + Vợ) ÷ 2, còn số dư ví và Dòng tiền vẫn là tiền thật. Sửa hay xóa khoản đã đồng bộ thì khoản đó chờ đồng bộ lại.',
