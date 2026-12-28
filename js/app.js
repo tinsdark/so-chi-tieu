@@ -43,6 +43,7 @@ function renderSyncStatus(){
       ? bannerHtml('refresh', 'Có bản mới của app', '', '<button class="btn sm" data-act="capNhatApp">Cập nhật</button>', 'banner-moi') : '';
     var nCho = (typeof ghiKhoaChoDoc === 'function' && !_khoaDangMo) ? ghiKhoaChoDoc().length : 0;
     if (nCho) bMoi += bannerHtml('alert', 'Có '+nCho+' khoản đang chờ duyệt', 'Ghi lúc khóa, chưa vào sổ.', '<button class="btn sm" data-act="khoaDuyetMo">Duyệt</button>');
+    bMoi += qcBannerHtml();              // Quỹ chung: người kia gửi đợt mới / từ chối đợt mình gửi (quychung.js)
     if (state.offline){
       // nhắc nhẹ khi lâu chưa đồng bộ (mở app bình thường không bị làm phiền)
       var soNgay = soNgayChuaDongBo(Date.now(), state.lanDongBoCuoi, state.data && state.data.settings && state.data.settings.ngayBatDau);

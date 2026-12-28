@@ -446,11 +446,36 @@ function qcRenderTab(){
   return true;
 }
 // mở trang quỹ: đọc file chung nếu lâu chưa đọc (không làm phiền: lỗi thì im lặng)
+// gọi khi mở trang quỹ và theo nhịp đồng bộ nền (pollRefresh: 35 giây / lúc quay lại app); đọc file quỹ tối đa 1 lần / phút
 function qcTuLamMoi(){
-  if (!qcDaGhep() || !accessToken || state.qcUi.ban || typeof qcDriveLamMoi !== 'function') return;
+  if (!qcDaGhep() || !accessToken || state.qcUi.ban || document.hidden || typeof qcDriveLamMoi !== 'function') return;
   if (Date.now() - (state.qcUi.lanDoc || 0) < 60000) return;
   state.qcUi.lanDoc = Date.now();
   qcDriveLamMoi(true);
+}
+
+// banner đầu trang: người kia gửi đợt mới / từ chối đợt mình gửi. Ẩn khi đang xem đúng trang Đồng bộ.
+function qcDangXemDongBo(){
+  if (qcLaSoQuy()) return state.tab === 'quychung';
+  return state.tab === 'congcu' && state.ccTrang === 'quychung' && state.qcUi.tab === 'dongbo';
+}
+function qcBannerHtml(){
+  var q = state.data && state.data.quyChung, c = q && q.cho;
+  if (!qcDaGhep() || !c || qcDangXemDongBo()) return '';
+  var nut = '<button class="btn sm" data-act="qcMoDongBo">Xem</button>';
+  if (c.tt === 'cho' && c.tu !== q.vaiTro){
+    var n = Object.keys(c.upsert).length + c.xoa.length, chi = 0, thu = 0;
+    Object.keys(c.upsert).forEach(function(k){ var p = c.upsert[k]; if (p.k === 'chi') chi += p.t; else thu += p.t; });
+    var phu = (n ? n + ' khoản · chi ' + fmt(chi) + (thu ? ' · thu ' + fmt(thu) : '') : 'Đổi hạn mức') + ' · ' + qcGio(c.luc);
+    return bannerHtml('user', qcTenVai(c.tu) + ' gửi đợt đồng bộ mới', phu, nut, 'banner-moi');
+  }
+  if (c.tt === 'tuchoi' && c.tu === q.vaiTro) return bannerHtml('alert', qcTenVai(qcBenKia(q.vaiTro)) + ' đã từ chối đợt bạn gửi', 'Sửa lại rồi gửi đợt mới, hoặc bỏ đợt này.', nut);
+  return '';
+}
+function qcMoDongBo(){
+  if (qcLaSoQuy()){ chuyenTab('quychung'); }
+  else { state.ccTrang = 'quychung'; state.qcUi.tab = 'dongbo'; chuyenTab('congcu'); }
+  window.scrollTo(0, 0);
 }
 
 /* ---- bảng ghi khoản của Sổ quỹ: state.qcUi.form = { loai: 'chi'|'thu'|'nap', date?, iid? } ---- */
@@ -524,6 +549,7 @@ function handleQuyChungAction(act, el){
   var q = state.data && state.data.quyChung;
   var ve = function(){ if (state.tab === 'congcu') renderCongCu(); else if (state.tab === 'danhmuc') renderDanhMuc(); else renderAll(); };
   if (act === 'qaQuyTick'){ state.qa.quyOn = !!el.checked; qaVeLai(); }
+  else if (act === 'qcMoDongBo') qcMoDongBo();
   else if (act === 'qaQuyCat'){ qaQuyCatChon(attr('data-ten')); qaVeLai(); }
   else if (act === 'qcTab'){ state.qcUi.tab = attr('data-v'); ve(); }
   else if (act === 'qcThang'){ state.qcUi.thang = monthKeyAdd(qcThangXem(), num(attr('data-v'))); ve(); }

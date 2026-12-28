@@ -8655,6 +8655,44 @@ testAsync('Quỹ chung qua Drive: Chồng tạo + mời, Vợ tham gia, Vợ g�
   } finally { ctx.driveFetch = df0; ctx.toast = t0; ctx.accessToken = null; }
 });
 
+testAsync('Quỹ chung: banner đợt mới tự hiện khi đồng bộ nền đọc file; ẩn khi đang ở trang Đồng bộ', async function(){
+  var df0 = ctx.driveFetch, t0 = ctx.toast, tab0 = ctx.state.tab, bn0 = ctx.bannerHtml, ct0 = ctx.chuyenTab;
+  ctx.toast = function(){};
+  ctx.bannerHtml = function(ic, td, phu, nut){ return td + ' | ' + phu + ' | ' + nut; };   // app.js không nạp trong test
+  ctx.chuyenTab = function(t){ ctx.state.tab = t; };
+  var st0 = ctx.window.scrollTo; ctx.window.scrollTo = function(){};
+  try{
+    var g = qcDriveGia(); ctx.accessToken = 'tok';
+    var d = loadData(qcData()); delete d.quyChung; ctx.qcChuanHoa(d);
+    await ctx.qcDriveTao();
+    var fid = d.quyChung.fileId;
+    ctx.state.tab = 'sotay';
+    eq(ctx.qcBannerHtml(), '', 'chưa có đợt: không banner');
+    // Vợ gửi đợt (ghi thẳng vào file)
+    var f = JSON.parse(g.kho[fid].text);
+    ctx.qcGui(f, 'vo', { upsert: { v1: { n: '2026-10-03', k: 'chi', c: 'Ăn uống', t: 290000, g: '' } }, xoa: [], hanMuc: {}, n: 1 }, '2026-10-03T12:00:00Z');
+    g.kho[fid].text = JSON.stringify(f); g.kho[fid].mod = 'mX';
+    ctx.state.dirty = true;                              // có thay đổi chưa lưu: bản chính không tải, quỹ vẫn được kiểm
+    ctx.state.qcUi.lanDoc = 0;
+    await ctx.pollRefresh(); await new Promise(function(r){ setTimeout(r, 0); });
+    eq(d.quyChung.cho && d.quyChung.cho.tu, 'vo', 'đồng bộ nền đã đọc đợt mới');
+    var b = ctx.qcBannerHtml();
+    ok(b.indexOf('Vợ gửi đợt đồng bộ mới') >= 0 && b.indexOf('qcMoDongBo') >= 0 && b.indexOf('290.000') >= 0, 'banner: ' + b.replace(/<[^>]+>/g, ' ').slice(0, 120));
+    // mới đọc chưa tới 1 phút: không đọc lại
+    var n0 = 0, df1 = ctx.driveFetch; ctx.driveFetch = function(u, o){ n0++; return df1(u, o); };
+    await ctx.pollRefresh(); eq(n0, 0, 'giới hạn 1 lần / phút');
+    ctx.driveFetch = df1;
+    // bấm Xem -> trang Đồng bộ, banner ẩn
+    ctx.qcMoDongBo();
+    eq(ctx.state.tab, 'congcu'); eq(ctx.state.ccTrang, 'quychung'); eq(ctx.state.qcUi.tab, 'dongbo');
+    eq(ctx.qcBannerHtml(), '', 'đang ở trang Đồng bộ thì không banner');
+    ctx.state.qcUi.tab = 'baocao'; ok(ctx.qcBannerHtml() !== '', 'sang tab khác của quỹ: banner lại hiện');
+    // đợt của mình: không banner; bị từ chối: banner
+    d.quyChung.cho.tu = 'chong'; eq(ctx.qcBannerHtml(), '', 'đợt mình gửi đang chờ: không banner');
+    d.quyChung.cho.tt = 'tuchoi'; ok(ctx.qcBannerHtml().indexOf('đã từ chối') >= 0, 'bị từ chối: có banner');
+  } finally { ctx.driveFetch = df0; ctx.toast = t0; ctx.accessToken = null; ctx.state.dirty = false; ctx.state.tab = tab0; ctx.state.ccTrang = ''; ctx.state.qcUi.tab = 'dongbo'; ctx.bannerHtml = bn0; ctx.chuyenTab = ct0; ctx.window.scrollTo = st0; }
+});
+
 (async function ketThuc(){
   if (hangDoiAsync.length) console.log('\nTest bất đồng bộ');
   for (var i = 0; i < hangDoiAsync.length; i++){

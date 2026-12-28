@@ -61,6 +61,7 @@ function qcVe(){ if (state.data && typeof renderAll === 'function') renderAll();
 function qcBan(b){ state.qcUi.ban = b; qcVe(); }
 function qcTenMinh(){ var tk = (typeof docTaiKhoan === 'function') ? docTaiKhoan() : null; return (tk && tk.ten) || ''; }
 function qcGhiNhan(f){
+  if (!state.data || !state.data.quyChung) return;     // dữ liệu vừa được thay (tải lại từ Drive) trong lúc đang đọc file quỹ
   qcNhanFile(state.data, f, Date.now());
   scheduleSave();
 }
@@ -156,7 +157,11 @@ async function qcDriveLamMoi(imLang){
     var coMoi = JSON.stringify(r.f.chot) !== JSON.stringify(q.chot) || JSON.stringify(r.f.cho) !== JSON.stringify(q.cho);
     if (coMoi || !imLang) qcGhiNhan(r.f);
     if (!imLang) toast(r.f.cho && r.f.cho.tu !== q.vaiTro && r.f.cho.tt === 'cho' ? qcTenVai(r.f.cho.tu) + ' gửi đợt mới, xem và chấp nhận.' : 'Đã làm mới quỹ chung.');
-    else if (coMoi) qcVe();
+    else if (coMoi){
+      // chạy nền: đang gõ / mở bảng thì chỉ vẽ lại banner, không vẽ lại cả trang
+      if (isTypingNow() || isFormOpen()) renderSyncStatus();
+      else qcVe();
+    }
   }catch(e){ if (!imLang) toast(qcLoiChu(e), { loai: 'err' }); }
   if (!imLang) qcBan(false);
 }
