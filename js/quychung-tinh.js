@@ -8,7 +8,8 @@
    - Đồng bộ theo ĐỢT: một bên GỬI các khoản mới / đã sửa / đã xóa (so với lần chốt trước) + hạn mức đã sửa; bên kia CHẤP NHẬN
      CẢ ĐỢT (kèm các khoản chưa đồng bộ của chính mình) hoặc TỪ CHỐI. Chưa chốt thì không thấy khoản của người kia.
    - Hai chế độ app (settings.cheDo): 'full' = Sổ chi tiêu (đủ chức năng; khoản chung là dòng Sổ tay có it.quy = tên danh mục quỹ),
-     'quy' = Sổ quỹ (chỉ Quỹ chung; mọi dòng Sổ tay trừ "Nạp ví quỹ" đều là khoản chung, tên danh mục quỹ = tên danh mục của dòng).
+     'quy' = Sổ quỹ (chỉ Quỹ chung; khoản ghi ở đó cũng mang it.quy, nhưng tên danh mục quỹ lấy theo tên danh mục hiện tại của dòng).
+     Cả hai chế độ: dòng KHÔNG có it.quy là tiền riêng (đổi chế độ qua lại không biến khoản riêng thành khoản chung). "Nạp ví quỹ" không bao giờ là khoản chung.
 
    DỮ LIỆU TRÊN MÁY: d.quyChung = {
      id, fileId,                 // mã quỹ + id file chung trên Drive (quychung-drive.js)
@@ -131,12 +132,12 @@ function qcChuanHoa(d){
     q.cho = qcChuanHoaCho(q.cho);
     q.lanDongBo = num(q.lanDongBo) || 0;
   } else delete d.quyChung;
-  // dòng Sổ tay: it.quy = tên danh mục quỹ (chỉ chế độ Sổ chi tiêu, chỉ khi có quỹ)
+  // dòng Sổ tay: it.quy = tên danh mục quỹ (giữ cả khi chưa tham gia quỹ: Sổ quỹ ghi được trước, tham gia rồi gửi một lượt)
   Object.keys(d.journal).forEach(function(date){
     entryItems(d.journal[date]).forEach(function(it){
       if (it.quy == null) return;
       var t = qcTenSach(it.quy);
-      if (t && d.quyChung && (it.kind === 'thu' || it.kind === 'chi')) it.quy = t; else delete it.quy;
+      if (t && (it.kind === 'thu' || it.kind === 'chi') && it.catId !== QC_NAP) it.quy = t; else delete it.quy;
     });
   });
   qcDamBaoDanhMuc(d);
@@ -153,9 +154,7 @@ function qcPCuaDong(d, date, it){
   return qcChuanHoaP({ n: date, k: it.kind, c: cat, t: it.soTien, g: it.ghiChu });
 }
 function qcLaDongQuy(d, it){
-  if (!it || (it.kind !== 'thu' && it.kind !== 'chi')) return false;
-  if (qcLaSoQuy(d)) return !(it.kind === 'thu' && it.catId === QC_NAP);
-  return !!it.quy;
+  return !!(it && it.quy && (it.kind === 'thu' || it.kind === 'chi') && it.catId !== QC_NAP);
 }
 // { key(iid): { p, date, it } } — mọi khoản chung của mình đang có trong Sổ tay
 function qcKhoanCuaToi(d){
@@ -303,7 +302,7 @@ function qcFileMoi(vaiTro, tenMinh){
   return f;
 }
 // tóm tắt một bộ khoản: { n, chi, thu, theoVai: { chong: { chi, thu }, vo: {...} } }
-function qcTomTat(boTheoVai){
+function qcTomTatBo(boTheoVai){
   var r = { n: 0, chi: 0, thu: 0, theoVai: { chong: { chi: 0, thu: 0, n: 0 }, vo: { chi: 0, thu: 0, n: 0 } } };
   ['chong', 'vo'].forEach(function(v){
     var bo = boTheoVai[v] || {};
@@ -331,7 +330,7 @@ function qcChapNhan(f, vaiTro, td, luc, idDaXem){
   var kia = c.tu, ch = f.chot;
   var tsDot = { chong: {}, vo: {} };
   tsDot[kia] = c.upsert; tsDot[vaiTro] = td.upsert;
-  var tt = qcTomTat(tsDot);
+  var tt = qcTomTatBo(tsDot);
   qcApDung(ch.khoan[kia], c.upsert, c.xoa);
   qcApDung(ch.khoan[vaiTro], td.upsert, td.xoa);
   [c.hanMuc, td.hanMuc].forEach(function(hm){
@@ -385,8 +384,10 @@ function qcBaoCao(d, mk){
   d = d || state.data;
   var ds = qcDsChot(d).filter(function(x){ return !mk || x.p.n.slice(0, 7) === mk; });
   var r = { mk: mk, ds: ds, chi: 0, thu: 0, vai: { chong: { chi: 0, thu: 0, rong: 0, n: 0 }, vo: { chi: 0, thu: 0, rong: 0, n: 0 } }, theoCat: { chi: {}, thu: {} } };
+  var tenHien = { chi: {}, thu: {} };      // gộp tên khác hoa / thường của hai người về một dòng (tên gặp trước)
+  var tenCat = function(k, c){ var l = c.toLowerCase(); return tenHien[k][l] || (tenHien[k][l] = c); };
   ds.forEach(function(x){
-    var p = x.p, o = r.theoCat[p.k][p.c] = r.theoCat[p.k][p.c] || { chong: 0, vo: 0, tong: 0 };
+    var p = x.p, ten = tenCat(p.k, p.c), o = r.theoCat[p.k][ten] = r.theoCat[p.k][ten] || { chong: 0, vo: 0, tong: 0 };
     o[x.vai] += p.t; o.tong += p.t;
     r[p.k] += p.t; r.vai[x.vai][p.k] += p.t; r.vai[x.vai].n++;
   });
@@ -396,7 +397,7 @@ function qcBaoCao(d, mk){
   r.lech = r.vai.chong.rong - r.moiNguoi;       // > 0: Chồng trả nhiều hơn phần mình
   var hm = (d.quyChung && d.quyChung.chot.hanMuc) || {};
   r.hanMuc = Object.keys(hm).map(function(t){
-    var o = r.theoCat.chi[t] || { chong: 0, vo: 0, tong: 0 };
+    var o = r.theoCat.chi[tenHien.chi[t.toLowerCase()]] || { chong: 0, vo: 0, tong: 0 };
     return { ten: t, muc: hm[t], da: o.tong, chong: o.chong, vo: o.vo, pt: hm[t] > 0 ? o.tong / hm[t] * 100 : 0 };
   }).sort(function(a, b){ return b.pt - a.pt; });
   return r;

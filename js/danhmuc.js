@@ -487,23 +487,30 @@ function backupCardHtml(){
 var DM_TAB = [['danhmuc', 'Danh mục'], ['tien', 'Tiền'], ['kehoach', 'Kế hoạch'], ['hienthi', 'Hiển thị'], ['ungdung', 'Ứng dụng']];
 // phần chứa từng loại bảng sửa: 'cat' -> danhmuc, 'vi' / 'cfg' / 'doisoat' / 'thanhtoanthe' -> tien, 'dk' / 'mt' -> kehoach
 function dmTabCua(loai){ return { cat: 'danhmuc', nstl: 'danhmuc', vi: 'tien', qr: 'tien', cfg: 'tien', doisoat: 'tien', thanhtoanthe: 'tien', dk: 'kehoach', mt: 'kehoach', khoa: 'ungdung' }[loai] || 'danhmuc'; }
+// Sổ quỹ (quychung.js): không có Kế hoạch, Hiển thị
+function dmTabDs(){ return qcLaSoQuy() ? DM_TAB.filter(function(t){ return t[0] === 'danhmuc' || t[0] === 'tien' || t[0] === 'ungdung'; }) : DM_TAB; }
 function dmThanhTabHtml(){
-  return '<div class="dt-mode dm-seg" role="tablist" aria-label="Phần cài đặt">' + DM_TAB.map(function(t){
+  return '<div class="dt-mode dm-seg" role="tablist" aria-label="Phần cài đặt">' + dmTabDs().map(function(t){
     var on = (state.dmTab || 'danhmuc') === t[0];
     return '<button type="button" role="tab" data-act="dmTab" data-v="' + t[0] + '" class="' + (on ? 'on' : '') + '" aria-selected="' + on + '">' + t[1] + '</button>';
   }).join('') + '</div>';
 }
 function dmPhanHtml(tab){
+  if (qcLaSoQuy()){
+    if (tab === 'tien') return '<div class="dm-grid">' + cfgCardHtml() + viCardHtml() + '</div>';
+    if (tab === 'ungdung') return '<div class="dm-grid">' + qcCheDoCardHtml() + giaoDienCardHtml() + caiAppCardHtml() + backupCardHtml() + khoaCardHtml() + taiKhoanCardHtml() + phienBanCardHtml() + '</div>';
+    return '<div class="dm-grid dm-cap">' + qcDmCaNhanHtml('chi') + qcDmCaNhanHtml('thu') + qcDanhMucCardHtml() + '</div>';
+  }
   if (tab === 'tien') return '<div class="dm-grid">' + cfgCardHtml() + viCardHtml() + qrCardHtml() + chotCardHtml() + '</div>';
   if (tab === 'kehoach') return '<div class="dm-grid">' + dkCardHtml() + mtCardHtml() + '</div>';
   if (tab === 'hienthi') return hienThiHtml();
-  if (tab === 'ungdung') return '<div class="dm-grid">' + giaoDienCardHtml() + caiAppCardHtml() + backupCardHtml() + khoaCardHtml() + taiKhoanCardHtml() + thuatNguCardHtml() + phienBanCardHtml() + '</div>';
+  if (tab === 'ungdung') return '<div class="dm-grid">' + qcCheDoCardHtml() + giaoDienCardHtml() + caiAppCardHtml() + backupCardHtml() + khoaCardHtml() + taiKhoanCardHtml() + thuatNguCardHtml() + phienBanCardHtml() + '</div>';
   return '<div class="dm-grid dm-cap">' + categoryCardHtml('thu', 'Danh mục khoản thu', state.data.categories.thu)
-    + categoryCardHtml('chi', 'Danh mục khoản chi', state.data.categories.chi) + '</div>';
+    + categoryCardHtml('chi', 'Danh mục khoản chi', state.data.categories.chi) + qcDanhMucCardHtml() + '</div>';
 }
 function renderDanhMuc(){
   var root = document.getElementById('tabContent');
-  if (!DM_TAB.some(function(t){ return t[0] === state.dmTab; })) state.dmTab = 'danhmuc';
+  if (!dmTabDs().some(function(t){ return t[0] === state.dmTab; })) state.dmTab = 'danhmuc';
   // đang mở một bảng sửa thì hiện đúng phần chứa nó (nhảy từ tìm kiếm / chuông / thao tác ở phần khác)
   var f = state.dkForm ? { loai: 'dk' } : (state.mtForm ? { loai: 'mt' } : state.dmForm);
   if (f && f.loai) state.dmTab = dmTabCua(f.loai);
