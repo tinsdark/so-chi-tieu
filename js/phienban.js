@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.28.4', ngay: '2026-12-28', ten: 'Sửa: bấm Gửi đồng bộ quỹ chung không thấy gì',
+    muc: ['Bấm Gửi đồng bộ: nút hiện "Đang gửi…". Google Drive không trả lời sau 25 giây thì báo lỗi rõ ràng, thay vì nút mờ mãi không báo gì.'] },
   { ban: '2026.12.28.3', ngay: '2026-12-28', ten: 'Sửa: hạn mức quỹ chung mất khi đổi tab',
     muc: ['Cài đặt → Danh mục quỹ chung: trên iPhone, gõ hạn mức xong rồi bấm thẳng sang tab khác thì số vừa gõ không được lưu. Giờ hạn mức lưu ngay trong lúc gõ.'] },
   { ban: '2026.12.28.2', ngay: '2026-12-28', ten: 'Quỹ chung: Dòng tiền và Báo cáo đầy đủ hơn',
