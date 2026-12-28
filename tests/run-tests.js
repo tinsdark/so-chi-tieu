@@ -8752,6 +8752,19 @@ test('Quỹ chung: Dòng tiền (tháng / ngày / danh mục) và Báo cáo vẽ
   } finally { ctx.state.qcUi = ui0; setToday('2026-10-01'); }
 });
 
+test('Hạn mức quỹ: lưu ngay khi gõ (iPhone đổi tab không có sự kiện change), bằng số đã đồng bộ thì bỏ nháp', function(){
+  var d = qcHaiThang();
+  var o = { v: '2.000.000', getAttribute: function(k){ return k === 'data-act' ? 'qcHmDoi' : (k === 'data-ten' ? 'Đi chợ' : null); } };
+  Object.defineProperty(o, 'value', { get: function(){ return this.v; } });
+  ok(ctx.handleQuyChungInput(o), 'ô hạn mức quỹ được xử lý lúc gõ');
+  eq(d.quyChung.hmNhap['Đi chợ'], 2000000); eq(ctx.state.dirty, true, 'đã lên lịch lưu');
+  o.v = '1.300.000'; o.getAttribute = function(k){ return k === 'data-act' ? 'qcHmDoi' : (k === 'data-ten' ? 'ăn uống' : null); };
+  ctx.handleQuyChungInput(o);
+  ok(!('Ăn uống' in d.quyChung.hmNhap) && !('ăn uống' in d.quyChung.hmNhap), 'gõ lại đúng số đã đồng bộ: không còn nháp');
+  eq(ctx.handleQuyChungInput({ getAttribute: function(){ return 'khac'; } }), false, 'ô khác: bỏ qua');
+  ctx.state.dirty = false;
+});
+
 (async function ketThuc(){
   if (hangDoiAsync.length) console.log('\nTest bất đồng bộ');
   for (var i = 0; i < hangDoiAsync.length; i++){
