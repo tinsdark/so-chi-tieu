@@ -272,7 +272,7 @@ function qcDanhMucCardHtml(){
   var soQuy = qcLaSoQuy(), h = '<div class="card dm-card qc-card">' + dmHead(soQuy ? 'Hạn mức quỹ chung' : 'Danh mục quỹ chung')
     + '<div class="dm-sub">' + (soQuy ? 'Hạn mức tính trên tổng chi của cả hai người. Sửa xong đi theo đợt đồng bộ sau; người kia chấp nhận thì cả hai dùng cùng mức.'
       : 'Đặt tên trùng với danh mục của người kia (VD "Ăn uống"), rồi ghép với danh mục của bạn: khoản của người kia vào báo cáo của bạn ở danh mục đó (một nửa). Hạn mức tính trên tổng hai người, đi theo đợt đồng bộ.')
-    + ' <b>Tự lưu</b>: chọn ghép xong, hoặc nhập hạn mức rồi bấm ra ngoài / bấm Xong trên bàn phím là đã lưu, không cần bấm Lưu.</div>';
+    + ' <b>Tự lưu</b>: chọn ghép hay gõ hạn mức là lưu ngay, không cần bấm Lưu.</div>';
   var kinds = soQuy ? ['chi'] : ['chi', 'thu'];
   kinds.forEach(function(kind){
     h += dmSec(kind === 'chi' ? 'Khoản chi' : 'Khoản thu');
@@ -559,6 +559,23 @@ function handleQuyChungAction(act, el){
   else return false;
   return true;
 }
+// ghi hạn mức quỹ từ ô nhập vào bản nháp (q.hmNhap); bằng số đã đồng bộ thì bỏ nháp. Trả { ten, v, doi }
+function qcHmGhi(el){
+  var q = state.data.quyChung;
+  var ten = el.getAttribute('data-ten'), v = Math.round(numNonNeg(docSo(el.value)));
+  var cu = Object.keys(q.chot.hanMuc).filter(function(t){ return qcTenKhop(t, ten); })[0];
+  var khoa = cu != null ? cu : ten;
+  Object.keys(q.hmNhap).forEach(function(t){ if (qcTenKhop(t, ten)) delete q.hmNhap[t]; });
+  var doi = v !== (q.chot.hanMuc[khoa] || 0);
+  if (doi) q.hmNhap[khoa] = v;
+  return { ten: ten, v: v, doi: doi };
+}
+// lưu ngay trong lúc gõ: trên iPhone bấm sang tab khác không bỏ chọn ô nhập, ô bị gỡ khỏi trang mà không có sự kiện change
+function handleQuyChungInput(el){
+  if (!(el && el.getAttribute && el.getAttribute('data-act') === 'qcHmDoi') || !(state.data && state.data.quyChung)) return false;
+  qcHmGhi(el); scheduleSave();
+  return true;
+}
 function handleQuyChungChange(el){
   var act = el && el.getAttribute && el.getAttribute('data-act');
   var q = state.data && state.data.quyChung;
@@ -572,13 +589,9 @@ function handleQuyChungChange(el){
     return true;
   }
   if (act === 'qcHmDoi'){
-    var ten = el.getAttribute('data-ten'), v = Math.round(numNonNeg(docSo(el.value)));
-    var cu = Object.keys(q.chot.hanMuc).filter(function(t){ return qcTenKhop(t, ten); })[0];
-    var khoa = cu != null ? cu : ten;
-    Object.keys(q.hmNhap).forEach(function(t){ if (qcTenKhop(t, ten)) delete q.hmNhap[t]; });
-    if (v !== (q.chot.hanMuc[khoa] || 0)) q.hmNhap[khoa] = v;
+    var g = qcHmGhi(el);
     scheduleSave(); renderDanhMuc();
-    toast(v !== (q.chot.hanMuc[khoa] || 0) ? 'Hạn mức "' + ten + '": ' + qcHmChu(v) + '. Đi theo đợt đồng bộ sau.' : 'Hạn mức "' + ten + '" giữ như đã đồng bộ.');
+    toast(g.doi ? 'Đã lưu hạn mức "' + g.ten + '": ' + qcHmChu(g.v) + '. Đi theo đợt đồng bộ sau.' : 'Hạn mức "' + g.ten + '" giữ như đã đồng bộ.');
     return true;
   }
   return false;

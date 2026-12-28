@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.28.3', ngay: '2026-12-28', ten: 'Sửa: hạn mức quỹ chung mất khi đổi tab',
+    muc: ['Cài đặt → Danh mục quỹ chung: trên iPhone, gõ hạn mức xong rồi bấm thẳng sang tab khác thì số vừa gõ không được lưu. Giờ hạn mức lưu ngay trong lúc gõ.'] },
   { ban: '2026.12.28.2', ngay: '2026-12-28', ten: 'Quỹ chung: Dòng tiền và Báo cáo đầy đủ hơn',
     muc: ['Dòng tiền quỹ có 3 cách xem. Theo tháng: biểu đồ cột chi / thu tới 12 tháng kèm đường trung bình, bảng từng tháng. Theo ngày: lịch chi từng ngày, chạm ngày để xem các khoản và ai trả. Danh mục: chi / thu từng danh mục, thanh chia phần Chồng / Vợ, so với tháng trước. Không còn hiện các tháng trống trước khi lập quỹ.',
           'Báo cáo quỹ thêm: Tổng kết tháng so với tháng trước kèm điều đáng chú ý (khoản lớn nhất, danh mục tăng mạnh, ngày chi nhiều nhất, sắp hết hạn mức); biểu đồ vòng / thanh theo danh mục, lọc Chung / Vợ / Chồng; Xu hướng chi 6 tháng theo từng danh mục; Cân bằng từ lúc lập quỹ: ai đã trả nhiều hơn phần mình bao nhiêu, theo từng tháng (chỉ để biết, không chuyển bù).'] },
