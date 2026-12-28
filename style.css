@@ -1976,7 +1976,7 @@ label.dm-row::after{content:"";flex:0 0 7px;width:7px;height:7px;border-right:2p
 .qc-dm-ten{grid-column:1/-1;font-weight:600;font-size:13.5px}
 .qc-dm select{min-width:0}
 .qc-dm .qc-hm-in{min-width:0;width:100%}
-.qc-dm.qc-1{grid-template-columns:1fr 140px}.qc-dm.qc-1 .qc-dm-ten{grid-column:auto}
+.qc-dm.qc-1{grid-template-columns:1fr 140px}.qc-dm.qc-2{grid-template-columns:1fr auto}.qc-dm.qc-1 .qc-dm-ten{grid-column:auto}
 .qc-chon{max-width:520px;margin:24px auto}
 .qc-chon h2{font-size:19px;margin:0 0 12px}
 .qc-chon-o{display:block;width:100%;text-align:left;border:1px solid var(--border);border-radius:14px;background:var(--card);color:inherit;font:inherit;padding:14px;margin-bottom:10px;cursor:pointer}
