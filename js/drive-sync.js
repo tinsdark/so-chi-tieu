@@ -303,6 +303,7 @@ var changeSeq = 0;      // tăng mỗi lần dữ liệu đổi, để biết c�
 function scheduleSave(){
   state.dirty = true;
   changeSeq++;
+  if (state.data && typeof qcTinhLaiRefs === 'function') qcTinhLaiRefs(state.data);   // Quỹ chung: dòng chia đôi theo sổ vừa đổi
   invalidateBalanceCache();   // dữ liệu vừa đổi -> cache số dư không còn đúng
   renderSyncStatus();
   saveLocalDraft();
@@ -518,12 +519,14 @@ async function giaiQuyetXungDot(){
 }
 
 async function pollRefresh(){
-  if (!accessToken || state.dirty || state.saving || isTypingNow() || isFormOpen()) return;
+  if (!accessToken || isTypingNow() || isFormOpen()) return;
   // nháp mô phỏng đã có điều chỉnh: driveLoad() sẽ xóa nháp, mà poll chạy ngầm 35s/lần
   // -> đang ngồi thử số thì nháp bốc hơi không rõ lý do. Chỉ xóa khi Đạt tự bấm "Làm mới".
-  if (typeof mpCoThayDoi === 'function' && mpCoThayDoi()) return;
-  await driveLoad();
-  renderAll();
+  if (!state.dirty && !state.saving && !(typeof mpCoThayDoi === 'function' && mpCoThayDoi())){
+    await driveLoad();
+    renderAll();
+  }
+  qcTuLamMoi();                          // Quỹ chung: đọc file chung xem người kia có gửi đợt mới không (sau bản chính để khỏi bị đè; tối đa 1 lần / phút)
 }
 
 // Cảnh báo khi đóng tab/refresh mà còn thay đổi chưa đồng bộ lên Drive
@@ -649,6 +652,7 @@ function startPolling(){
   window.addEventListener('focus', pollRefresh);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) pollRefresh(); });
   setInterval(pollRefresh, 35000);
+  qcTuLamMoi();                          // vừa vào app: xem quỹ chung có đợt mới ngay, không chờ 35 giây
 }
 
 // mở app: còn token lưu sẵn thì vào thẳng, không qua màn đăng nhập. Trả true nếu đã vào.

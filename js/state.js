@@ -98,8 +98,20 @@ var REF_MAP = {
   tatToan:      { kind: 'chi', cat: 'traNo'        },
   // khoản đầu tư (dautu.js): tiền bỏ vốn / thu về. Cùng cơ chế ref như vay nợ nhưng loanId là id khoản đầu tư (d.dauTu)
   dauTuVon:     { kind: 'chi', cat: 'dauTuVon'     },
-  dauTuThu:     { kind: 'thu', cat: 'dauTuThu'     }
+  dauTuThu:     { kind: 'thu', cat: 'dauTuThu'     },
+  // Quỹ chung (quychung-tinh.js): dòng CHIA ĐÔI sau khi chốt đợt đồng bộ. Khác các loại trên: danh mục nằm ngay trên ref
+  // (r.kind, r.cat) và số tiền có thể ÂM. Bảng này chỉ để các chỗ duyệt REF_MAP biết loại này có tồn tại; đọc ref thì dùng refMap(r).
+  quyBu:        { kind: 'chi', cat: 'quyChung'     }
 };
+// kind / danh mục của 1 ref. Mọi chỗ cộng tiền từ refs phải đi qua hàm này (không đọc thẳng REF_MAP[r.loai]):
+// ref Quỹ chung mang danh mục riêng của nó.
+function refMap(r){
+  if (!r) return null;
+  if (r.loai === 'quyBu') return (r.kind === 'thu' || r.kind === 'chi') && r.cat ? { kind: r.kind, cat: r.cat } : null;
+  return REF_MAP[r.loai] || null;
+}
+// refs của ngày TRỪ dòng chia đôi Quỹ chung (dòng đó không phải giao dịch thật, chỉ chỉnh số theo danh mục)
+function refsThat(e){ return ((e && e.refs) || []).filter(function(r){ return r.loai !== 'quyBu'; }); }
 // nhãn tiếng Việt của từng loại ref, dùng khi báo cho người dùng biết 1 ngày ở Sổ tay
 // đang chứa giao dịch gì của khoản vay (sotay.js nhánh delDay).
 var REF_LABEL = {
@@ -109,7 +121,8 @@ var REF_LABEL = {
   traNo:        'Trả nợ',
   tatToan:      'Tất toán',
   dauTuVon:     'Bỏ vốn đầu tư',
-  dauTuThu:     'Thu về từ đầu tư'
+  dauTuThu:     'Thu về từ đầu tư',
+  quyBu:        'Quỹ chung (chia đôi)'
 };
 
 function blankEntry(){ return { thu: {}, chi: {}, ghiChu: '', refs: [], items: [] }; }
@@ -188,7 +201,7 @@ function journalRemoveRefs(loanId, loai, ky){
       var match = r.loanId === loanId
         && (loai == null || r.loai === loai)
         && (ky == null || num(r.ky) === num(ky));
-      var m = REF_MAP[r.loai];
+      var m = refMap(r);
       if (!match || !m){ keep.push(r); return; }
       journalRemoveNote(e, r.note);
       removed.push({ date: date, loai: r.loai, soTien: num(r.soTien), ky: r.ky });
@@ -216,7 +229,7 @@ function journalUpsertRef(date, loanId, loai, soTien, note){
 function entryRefSum(entry, kind, cat){
   var s = 0;
   (entry.refs || []).forEach(function(r){
-    var m = REF_MAP[r.loai];
+    var m = refMap(r);
     if (m && m.kind === kind && m.cat === cat) s += num(r.soTien);
   });
   return s;
@@ -264,11 +277,12 @@ function entryTinhLai(e){
     if (it.kind === 'thu' || it.kind === 'chi') cong(it.kind, it.catId, num(it.soTien));
   });
   (e.refs || []).forEach(function(r){
-    var m = REF_MAP[r.loai];
+    var m = refMap(r);
     if (m) cong(m.kind, m.cat, num(r.soTien));
   });
+  // bỏ danh mục về 0. Danh mục hệ thống Quỹ chung được ÂM (bù phần chia đôi của khoản bên kia, xem quychung-tinh.js)
   ['thu', 'chi'].forEach(function(k){
-    Object.keys(out[k]).forEach(function(c){ if (out[k][c] <= 0.004) delete out[k][c]; });
+    Object.keys(out[k]).forEach(function(c){ if (c === 'quyChung' ? Math.abs(out[k][c]) <= 0.004 : out[k][c] <= 0.004) delete out[k][c]; });
   });
   e.thu = out.thu; e.chi = out.chi;
   return e;
@@ -463,11 +477,13 @@ function catDot(kind, catId){
 function catTen(kind, catId){
   var arr = (state.data.categories[kind] || []);
   for (var i=0;i<arr.length;i++){ if (arr[i].id === catId) return arr[i].ten; }
+  if (catId === 'quyChung') return 'Quỹ chung (chia đôi)';
   return '(' + catId + ')';
 }
 
 // danh mục do tab Vay - Nợ sinh/dùng: xóa đi là tiền khoản vay mất chỗ hiển thị
-var CAT_HE_THONG = { thu: { nhanTienVay: 1, thuHoiChoVay: 1, dieuChinh: 1, dauTuThu: 1 }, chi: { choVay: 1, traNo: 1, dieuChinh: 1, dauTuVon: 1 } };
+// quyChung: phần chia đôi của Quỹ chung (quychung-tinh.js); napQuy: tiền nạp vào ví quỹ ở chế độ Sổ quỹ (không phải thu nhập)
+var CAT_HE_THONG = { thu: { nhanTienVay: 1, thuHoiChoVay: 1, dieuChinh: 1, dauTuThu: 1, quyChung: 1, napQuy: 1 }, chi: { choVay: 1, traNo: 1, dieuChinh: 1, dauTuVon: 1, quyChung: 1 } };
 // số NGÀY trong Sổ tay còn tiền ở danh mục này (>0 thì không được xóa danh mục)
 // các khoản định kỳ đang trỏ vào danh mục này (bật hay tắt đều tính): xóa danh mục sẽ làm chúng mồ côi
 function catDangDuocDinhKyDung(kind, catId){
@@ -845,6 +861,7 @@ function normalizeData(d){
     (d.journal[date].items || []).forEach(function(it){ if (!viCoThat(it.walletId)) it.walletId = viMd; });
   });
   d.vayNo.vayNoPhaiTra.concat(d.vayNo.choVay).forEach(function(l){ if (!viCoThat(l.walletId)) l.walletId = viMd; });
+  qcChuanHoa(d);                       // Quỹ chung + chế độ Sổ quỹ (quychung-tinh.js): sau khi ví và journal đã chuẩn
   invalidateBalanceCache();
   return d;
 }
@@ -920,7 +937,7 @@ function soDuTheoVi(walletId, dateStr, d){
       bal += (it.kind === 'thu' ? 1 : -1) * num(it.soTien);
     });
     (e.refs || []).forEach(function(r){
-      var m = REF_MAP[r.loai];
+      var m = refMap(r);
       if (!m || viCuaRef(r, d) !== walletId) return;
       bal += (m.kind === 'thu' ? 1 : -1) * num(r.soTien);
     });

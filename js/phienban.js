@@ -8,6 +8,13 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.28', ngay: '2026-12-28', ten: 'Quỹ chung cho hai người',
+    muc: ['Công cụ → Quỹ chung: tạo quỹ, nhập Gmail người kia để mời. Ghi khoản ở Sổ tay như thường, tick "Ghi quỹ chung" và chọn danh mục quỹ. Tiền vẫn trừ ví như thường.',
+          'Bấm "Gửi đồng bộ", người kia "Chấp nhận cả đợt" (hoặc từ chối) thì cả hai mới thấy số của nhau. Sau đó Báo cáo, hạn mức, "Hôm nay còn tiêu được" tính phần chung là (Chồng + Vợ) ÷ 2, còn số dư ví và Dòng tiền vẫn là tiền thật. Sửa hay xóa khoản đã đồng bộ thì khoản đó chờ đồng bộ lại.',
+          'Quỹ chung có Báo cáo chia 3 phần Chung / Vợ / Chồng, Dòng tiền theo ngày và theo tháng, giờ đồng bộ gần nhất và lịch sử các đợt. Hạn mức quỹ tính trên tổng hai người, đổi xong đi theo đợt đồng bộ.',
+          'App tự xem file quỹ khoảng mỗi phút khi đang mở (và lúc quay lại app). Người kia gửi đợt mới hoặc từ chối đợt bạn gửi thì đầu trang hiện thông báo, bấm "Xem" để tới thẳng phần Đồng bộ.',
+          'Cài đặt → Danh mục → Danh mục quỹ chung: đặt tên trùng với danh mục của người kia và ghép với danh mục của bạn.',
+          'Lần đầu dùng app chọn Sổ chi tiêu (đủ chức năng) hoặc Sổ quỹ (chỉ Quỹ chung, Dòng tiền, Báo cáo, Cài đặt; có ví quỹ với Chi / Thu / Nạp ví). Đổi ở Cài đặt → Ứng dụng → Kiểu sổ, không mất dữ liệu.'] },
   { ban: '2026.12.24.3', ngay: '2026-12-24', ten: 'Dọn thu cho vay bị ghi trùng',
     muc: ['Khoản cho vay nào dính lỗi cũ (tiền thu vào Sổ tay mà khoản vẫn mở, thu lại thành gấp đôi) thì đầu tab Vay - Nợ hiện thẻ "Thu cho vay bị lệch". Bấm "Xem và dọn" để xem từng dòng sẽ sửa: dòng "Thu hồi cho vay" ghi trùng bị bỏ, tiền đã vào Sổ tay mà khoản chưa tính thì tính là đã thu. Dọn xong vẫn hoàn tác được.'] },
   { ban: '2026.12.24.2', ngay: '2026-12-24', ten: 'Sửa: thu tiền cho vay xong mà khoản vẫn còn',

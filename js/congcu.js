@@ -214,7 +214,8 @@ var CC_TRANG = [
   { key: 'sommung', nhom: 'Sổ', ten: 'Sổ mừng và quà', icon: 'gift', tomTat: function(){ return smTomTat(); }, trang: function(){ return smPageHtml(); } },
   { key: 'dodac', nhom: 'Sổ', ten: 'Sổ đồ đạc', icon: 'package', tomTat: function(){ return ddTomTat(); }, trang: function(){ return ddPageHtml(); } },
   { key: 'dautu', nhom: 'Sổ', ten: 'Đầu tư', icon: 'trend', tomTat: function(){ return dtTomTat(); }, trang: function(){ return dtPageHtml(); } },
-  { key: 'tietkiem', nhom: 'Sổ', ten: 'Tiết kiệm', icon: 'bank', tomTat: function(){ return stkTomTat(); }, trang: function(){ return stkPageHtml(); } }
+  { key: 'tietkiem', nhom: 'Sổ', ten: 'Tiết kiệm', icon: 'bank', tomTat: function(){ return stkTomTat(); }, trang: function(){ return stkPageHtml(); } },
+  { key: 'quychung', nhom: 'Sổ', ten: 'Quỹ chung', icon: 'user', tomTat: function(){ return qcTomTat(); }, trang: function(){ qcTuLamMoi(); return qcTrangHtml(); } }
 ];
 function ccHubHtml(){
   var h = '<div class="dm-page">', nhom = '';

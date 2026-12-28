@@ -91,8 +91,8 @@ function tnLichTien(homNay, soNgay, viId){
       them(n, it.kind === 'thu' ? 'vao' : 'ra', 'Đã ghi trước: ' + (it.ghiChu || catTen(it.kind, it.catId)), num(it.soTien), viCuaItem(it));
     });
     (e.refs || []).forEach(function(rf){
-      var m = REF_MAP[rf.loai];
-      if (m) them(n, m.kind === 'thu' ? 'vao' : 'ra', 'Đã ghi trước: ' + (REF_LABEL[rf.loai] || rf.loai) + (rf.note ? ' — ' + rf.note : ''), num(rf.soTien), viCuaRef(rf));
+      var m = refMap(rf);
+      if (m && rf.loai !== 'quyBu') them(n, m.kind === 'thu' ? 'vao' : 'ra', 'Đã ghi trước: ' + (REF_LABEL[rf.loai] || rf.loai) + (rf.note ? ' — ' + rf.note : ''), num(rf.soTien), viCuaRef(rf));
     });
   });
   if (viId){

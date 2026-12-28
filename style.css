@@ -1931,3 +1931,55 @@ label.dm-row::after{content:"";flex:0 0 7px;width:7px;height:7px;border-right:2p
 .dt-bar{height:8px;border-radius:99px;background:var(--hover);overflow:hidden;margin-top:8px}
 .dt-bar i{display:block;height:100%;border-radius:99px;background:var(--muted)}
 .dt-bar i.chi{background:var(--red)}.dt-bar i.thu{background:var(--green)}
+
+/* ---------- Quỹ chung (quychung.js) ---------- */
+.qc-card .chi{color:var(--red)} .qc-card .thu{color:var(--green)}
+.qc-tick{display:flex;gap:10px;align-items:flex-start;margin:12px 0 6px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;cursor:pointer}
+.qc-tick input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}
+.qc-tick b{display:block;font-size:14px}.qc-tick small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+.qc-chips{margin-bottom:6px}
+.qc-nhan{color:var(--amber);font-weight:600}.qc-nhan.xong{color:var(--green)}
+.qc-row{display:flex;gap:8px;margin-top:8px;align-items:center}
+.qc-row input,.qc-row select{flex:1;min-width:0}
+.qc-row .btn{flex:0 0 auto}
+.qc-vi{text-align:center}
+.qc-vi-l{font-size:13px;color:var(--muted)}
+.qc-vi-so{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 8px}
+.qc-vi-so.am{color:var(--red)}
+.qc-canh{display:flex;gap:6px;justify-content:center;align-items:center;color:var(--red);font-size:13px;margin-bottom:8px}
+.qc-nut3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.qc-nut3 .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
+.btn.qc-chi{background:var(--chi-solid);color:#fff}.btn.qc-thu{background:var(--thu-solid);color:#fff}
+.qc-dot{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--hover)}
+.qc-dot.moi{border-color:var(--amber);background:var(--warn-bg)}
+.qc-dot.tuchoi{border-color:var(--red)}
+.qc-dot-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.qc-dot-h small{margin-left:auto;color:var(--muted);font-size:12px}
+.qc-dot-tt{font-size:13px;margin:6px 0;line-height:1.5}
+.qc-sua{font-style:normal;font-size:11px;font-weight:700;color:var(--amber);border:1px solid currentColor;border-radius:99px;padding:0 6px;margin-left:4px}
+.qc-ls{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--border);padding:9px 2px;color:inherit;font:inherit;cursor:pointer}
+.qc-ls:first-of-type{border-top:0}
+.qc-ls>span{min-width:0}.qc-ls>span b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qc-ls small{display:block;color:var(--muted);font-size:12px}
+.qc-ls>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.qc-thang{display:flex;align-items:center;gap:6px}
+.qc-thang button{border:1px solid var(--border);background:var(--card);border-radius:8px;width:30px;height:30px;font-size:16px;color:inherit;cursor:pointer}
+.qc-thang b{font-size:13px;white-space:nowrap}
+.qc-tbl{font-size:12.5px;font-variant-numeric:tabular-nums;overflow-x:auto}
+.tab[hidden]{display:none!important}
+.qc-tr{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--border)}
+.qc-tr.qc-5{grid-template-columns:1fr 1fr 1fr 1fr 1fr}
+.qc-tr small{display:block;color:var(--muted);font-size:11px}
+.qc-tr>span:not(:first-child){text-align:right}
+.qc-th{color:var(--muted);font-weight:600;border-top:0}
+.qc-hm{margin:8px 0}
+.qc-dm{display:grid;grid-template-columns:1fr 120px auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.qc-dm-ten{grid-column:1/-1;font-weight:600;font-size:13.5px}
+.qc-dm select{min-width:0}
+.qc-dm .qc-hm-in{min-width:0;width:100%}
+.qc-dm.qc-1{grid-template-columns:1fr 140px}.qc-dm.qc-1 .qc-dm-ten{grid-column:auto}
+.qc-chon{max-width:520px;margin:24px auto}
+.qc-chon h2{font-size:19px;margin:0 0 12px}
+.qc-chon-o{display:block;width:100%;text-align:left;border:1px solid var(--border);border-radius:14px;background:var(--card);color:inherit;font:inherit;padding:14px;margin-bottom:10px;cursor:pointer}
+.qc-chon-o:hover{border-color:var(--action)}
+.qc-chon-o b{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:4px}
+.qc-chon-o span{color:var(--muted);font-size:13px;line-height:1.45}

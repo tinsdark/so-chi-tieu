@@ -43,6 +43,7 @@ function renderSyncStatus(){
       ? bannerHtml('refresh', 'Có bản mới của app', '', '<button class="btn sm" data-act="capNhatApp">Cập nhật</button>', 'banner-moi') : '';
     var nCho = (typeof ghiKhoaChoDoc === 'function' && !_khoaDangMo) ? ghiKhoaChoDoc().length : 0;
     if (nCho) bMoi += bannerHtml('alert', 'Có '+nCho+' khoản đang chờ duyệt', 'Ghi lúc khóa, chưa vào sổ.', '<button class="btn sm" data-act="khoaDuyetMo">Duyệt</button>');
+    bMoi += qcBannerHtml();              // Quỹ chung: người kia gửi đợt mới / từ chối đợt mình gửi (quychung.js)
     if (state.offline){
       // nhắc nhẹ khi lâu chưa đồng bộ (mở app bình thường không bị làm phiền)
       var soNgay = soNgayChuaDongBo(Date.now(), state.lanDongBoCuoi, state.data && state.data.settings && state.data.settings.ngayBatDau);
@@ -59,7 +60,9 @@ function renderAll(){
   renderSyncStatus();
   var tcBusy = document.getElementById('tabContent');
   if (tcBusy) tcBusy.removeAttribute('aria-busy');
-  if (state.tab === 'sotay') renderSoTay();
+  qcApDungTab();                       // Sổ quỹ / Sổ chi tiêu: tab nào hiện (quychung.js)
+  if (qcRenderTab()){}                 // màn chọn kiểu sổ, hoặc tab của Sổ quỹ
+  else if (state.tab === 'sotay') renderSoTay();
   else if (state.tab === 'dongtien'){ if (state.dtMoPhong) renderMoPhong(); else if (state.dtTheoNgay) renderTheoNgay(); else renderDongTien(); }
   else if (state.tab === 'baocao') renderBaoCao();
   else if (state.tab === 'vayno') renderVayNo();
@@ -70,6 +73,7 @@ function renderAll(){
   vnSheetVe();                       // rời Vay - Nợ thì form thêm/sửa khoản vay tự đóng
   ccSheetVe();                       // rời Công cụ thì bảng "Mua rồi" tự đóng
   dmSheetVe();                       // rời Cài đặt thì bảng sửa danh mục/ví/định kỳ/mục tiêu tự đóng
+  qcSheetVe();                       // rời tab Quỹ chung (Sổ quỹ) thì bảng ghi khoản tự đóng
   cbCapNhatNut();                    // số đỏ trên chuông thông báo
   updateStickyOffsets();
 }
@@ -114,7 +118,7 @@ document.addEventListener('click', function(ev){
 
 // chuyển tab: dùng chung cho click vào thanh tab và phím tắt 1-5
 // Đổi tab: nội dung mờ dần vào (motionChuyenTab ở motion.js)
-var THU_TU_TAB = ['sotay', 'dongtien', 'baocao', 'vayno', 'congcu', 'danhmuc'];
+var THU_TU_TAB = ['quychung', 'sotay', 'dongtien', 'baocao', 'vayno', 'congcu', 'danhmuc'];
 function chuyenTab(tab){
   var cu = state.tab;
   var lam = function(){
@@ -220,6 +224,7 @@ document.addEventListener('input', function(ev){ handleMoPhongInput(ev.target); 
 document.addEventListener('change', function(ev){
   var el = ev.target;
   if (handleSoTayChange(el)) return;
+  if (handleQuyChungChange(el)) return;
   if (handleNhapChange(el)) return;
   if (handleVayNoChange(el)) return;
   if (handleDanhMucChange(el)) return;
@@ -232,6 +237,7 @@ document.addEventListener('change', function(ev){
 function handleAction(act, el){
   if (act === 'dangNhapLai'){ dongBoNgay(); return; }
   if (act === 'capNhatApp'){ capNhatApp(); return; }
+  if (handleQuyChungAction(act, el)) return;
   if (handleSoTayAction(act, el)) return;
   if (handleNhapAction(act, el)) return;
   if (handleNhanAction(act, el)) return;

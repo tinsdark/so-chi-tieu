@@ -63,7 +63,7 @@ function stkDong(w, d){
     if (start && date < start) return;
     var e = d.journal[date];
     entryItems(e).forEach(function(it){ if (viCuaItem(it, d) === w.id) out.push({ ngay: date, tien: (it.kind === 'thu' ? 1 : -1) * num(it.soTien) }); });
-    (e.refs || []).forEach(function(r){ var m = REF_MAP[r.loai]; if (m && viCuaRef(r, d) === w.id) out.push({ ngay: date, tien: (m.kind === 'thu' ? 1 : -1) * num(r.soTien) }); });
+    refsThat(e).forEach(function(r){ var m = refMap(r); if (m && viCuaRef(r, d) === w.id) out.push({ ngay: date, tien: (m.kind === 'thu' ? 1 : -1) * num(r.soTien) }); });
   });
   (d.chuyenVi || []).forEach(function(t){
     if (start && t.ngay < start) return;

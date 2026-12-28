@@ -171,6 +171,7 @@ function ghiNhanhHtml(){
           : '')
       + '</div>';
   }
+  if (!khoa) h += qaQuyHtml(kind);          // "Ghi quỹ chung" (quychung.js): chỉ hiện khi đã có quỹ, chế độ Sổ chi tiêu
   if (ws.length > 1 && !khoa){
     // ô ẩn qa_wallet: qaSave đọc ví từ đây (cùng cách cũ); các thẻ ví bên dưới chỉ đổi state.qa.wallet rồi vẽ lại
     h += '<div class="qa-lbl">'+(kind === 'thu' ? 'Nhận vào ví' : 'Trả từ ví')+'</div>'
@@ -579,7 +580,7 @@ function renderSoTay(){
   var editDate = state.editingDate || todayStr();
   // phần tiền trong ngày đang sửa mà do khoản vay/cho vay sinh ra: KHÓA, không cho sửa tay
   // (sửa ở đây thì số ở Sổ tay và tiến độ khoản vay lệch nhau ngay)
-  var hasRefs = state.editingDate && (editEntry.refs||[]).length > 0;
+  var hasRefs = state.editingDate && (editEntry.refs||[]).length > 0;     // kể cả dòng chia đôi Quỹ chung: data-lock cộng lại đúng phần đó khi lưu
 
   var html = '';
   // màn rộng (>=1024px, CSS .cot2): cột trái = tổng quan + ghi nhanh + việc cần làm, cột phải = form + danh sách
@@ -711,6 +712,8 @@ function renderSoTay(){
       return num((state.data.journal[d][catSel[0]] || {})[catSel[1]]) > 0;
     });
   }
+  // ngày chỉ có dòng chia đôi Quỹ chung (khoản của người kia, mình không tiêu gì): không có gì để xem ở Sổ tay (tiền thật)
+  displayDates = displayDates.filter(function(d){ return !qcNgayChiCoBu(state.data.journal[d]); });
   var filterActive = !!(state.soTaySearch || state.soTayFrom || state.soTayTo || state.soTayCat);
 
   html += nhapCardHtml();
@@ -766,6 +769,7 @@ function dlSuaHtml(date, it){
     + '<input type="text" id="st_it_note" placeholder="Nội dung..." aria-label="Nội dung" value="'+(it ? esc(it.ghiChu) : '')+'">'
     + '<input type="text" id="st_it_nhan" placeholder="Nhãn (tùy chọn)" aria-label="Nhãn" list="st_it_nhan_goiy" autocomplete="off" value="'+(it ? esc(nhanChuoi(it)) : '')+'">'
     + '<datalist id="st_it_nhan_goiy">' + nhanThongKe().slice(0, 30).map(function(r){ return '<option value="'+esc(r.ten)+'">'; }).join('') + '</datalist>'
+    + qcSuaDongHtml(it)
     + '<div class="dl-edit-btn"><button type="button" class="btn sm" data-act="stSaveItem" data-date="'+date+'" data-iid="'+(it ? it.iid : '')+'">'+icon('check')+' Lưu</button>'
     + '<button type="button" class="btn secondary sm" data-act="stCancelItem">Hủy</button></div></div>';
 }
@@ -786,7 +790,7 @@ function dlDongHtml(date, it){
   return '<div class="dl-row'+(mo ? ' mo' : '')+(it.iid === state.soTayVuaGhi ? ' anim-moi' : '')+'">'
     + '<div class="dl-main" role="button" tabindex="0" aria-expanded="'+mo+'" data-act="stItem" data-iid="'+it.iid+'">'
     +   '<span class="dl-dot" style="--c:'+catMau(it.kind, it.catId)+'" aria-hidden="true"></span>'
-    +   '<span class="dl-txt"><span class="dl-t1">'+esc(tieuDe)+'</span><span class="dl-t2">'+dlGioVaChu(it, ((tieuDe === ten ? vi.replace(/^ · /, '') : esc(ten)+vi) + itemNhan(it).map(function(t){ return ' · #'+esc(t); }).join('')).replace(/^ · /, ''), date)+'</span></span>'
+    +   '<span class="dl-txt"><span class="dl-t1">'+esc(tieuDe)+'</span><span class="dl-t2">'+dlGioVaChu(it, ((tieuDe === ten ? vi.replace(/^ · /, '') : esc(ten)+vi) + itemNhan(it).map(function(t){ return ' · #'+esc(t); }).join('') + qcDongNhan(date, it)).replace(/^ · /, ''), date)+'</span></span>'
     +   '<span class="dl-amt '+it.kind+'">'+dlSoTien(it.kind, it.soTien)+'</span>'
     + '</div>'
     + (mo ? '<div class="dl-act"><button type="button" class="btn secondary sm" data-act="stEditItem" data-date="'+date+'" data-iid="'+it.iid+'">'+icon('pencil')+' Sửa</button>'
@@ -813,7 +817,8 @@ function dlRefHtml(r){
 }
 function dlNgayHtml(d, kemNam){
   var e = state.data.journal[d];
-  var items = entryItems(e), refs = e.refs || [];
+  // dòng chia đôi Quỹ chung không phải tiền ra vào ví (cộng lại bằng 0 trong ngày): không hiện ở Sổ tay
+  var items = entryItems(e), refs = refsThat(e);
   var thu = thuTotal(e), chi = chiTotal(e), mo = (state.soTayDetailDate === d);
   var h = '<section class="dl-day'+(mo ? ' mo' : '')+'" data-date="'+d+'">'
     + '<div class="dl-head" role="button" tabindex="0" aria-expanded="'+mo+'" data-act="stToggleDetail" data-date="'+d+'" title="Số dư cuối ngày, xóa cả ngày">'
@@ -848,8 +853,8 @@ function locTongKet(dates, kw, catSel){
       them(it.kind, it.catId, it.soTien);
     });
     (e.refs || []).forEach(function(rf){
-      var m = REF_MAP[rf.loai];
-      if (!m || (kw && String(rf.note || '').toLowerCase().indexOf(kw) === -1)) return;
+      var m = refMap(rf);
+      if (!m || rf.loai === 'quyBu' || (kw && String(rf.note || '').toLowerCase().indexOf(kw) === -1)) return;
       them(m.kind, m.cat, rf.soTien);
     });
     if (co) r.ngay++;
@@ -1166,7 +1171,7 @@ var HD_KEY = 'chitieu_huongdan_v1';
 function huongDanDaBo(){ try{ return localStorage.getItem(HD_KEY) === '1'; }catch(e){ return false; } }
 function huongDanBo(){ try{ localStorage.setItem(HD_KEY, '1'); }catch(e){} }
 function huongDanBuoc(){
-  var d = state.data, coGd = Object.keys(d.journal || {}).some(function(k){ return entryItems(d.journal[k]).length || (d.journal[k].refs || []).length; });
+  var d = state.data, coGd = Object.keys(d.journal || {}).some(function(k){ return entryItems(d.journal[k]).length || refsThat(d.journal[k]).length; });
   var duDau = (d.wallets || []).some(function(w){ return num(w.soDuDauKy) !== 0; });
   var coHm = (d.categories.chi || []).some(function(c){ return num(c.chiTieu) > 0; });
   return [ { id: 'tien', xong: duDau || coGd, ten: 'Đặt số dư các ví', phu: 'Số tiền thật trong ví, tài khoản lúc bắt đầu dùng sổ.', nut: 'Đặt số dư' },
@@ -1531,8 +1536,11 @@ function handleSoTayAction(act, el){
       return true;
     }
     if (!catQ){ toast('Chưa có danh mục '+(kQ === 'thu' ? 'thu' : 'chi')+' để ghi — thêm ở tab "Cài đặt".', { loai:'warn' }); return true; }
+    var loiQuy = qaQuyKiem(kQ);
+    if (loiQuy){ toast(loiQuy, { loai:'warn' }); return true; }
     var itQ = entryAddItem(ngayQ, kQ, catQ, tienQ, noteQ, viQ || state.viChon);
     if (!itQ){ toast('Không ghi được khoản này.', { loai:'err' }); return true; }
+    var quyQ = qaQuyGan(itQ, kQ);
     itemDatNhan(itQ, nhanParse((document.getElementById('qa_nhan') || {}).value));
     state.soTayVuaGhi = itQ.iid;       // khoản này hiện dần ở lần vẽ ngay sau đây (xem cuối renderSoTay)
     // ghi chú của NGÀY: giống saveEntry — có nội dung thì gắn thêm số tiền để cột Nội dung đọc ra luôn có số
@@ -1551,7 +1559,7 @@ function handleSoTayAction(act, el){
     var startQ = state.data.settings.ngayBatDau || '';
     var truocMoc = !!(startQ && ngayQ < startQ);
     var tinQ = 'Đã ghi ' + (kQ === 'thu' ? 'thu' : 'chi') + ' ' + catTen(kQ, catQ) + ' ' + fmt(Math.round(tienQ))
-      + ' (' + ngayQ.slice(8,10) + '/' + ngayQ.slice(5,7) + ')'
+      + ' (' + ngayQ.slice(8,10) + '/' + ngayQ.slice(5,7) + ')' + (quyQ ? ' · quỹ chung "' + quyQ + '"' : '')
       + (truocMoc ? ' — trước mốc chốt số dư ' + ngayVN(startQ) + ', không tính vào số dư.' : '.');
     state.qa.last = { text: tinQ, ban: banGhi };       // giữ bản ghi cuối để hoàn tác (nút ở toast) chỉ chạy 1 lần
     banGhi.moc = state.qa.last;
@@ -1591,7 +1599,7 @@ function handleSoTayAction(act, el){
     var d = el.getAttribute('data-date');
     var eDel = state.data.journal[d];
     if (!eDel) return true;
-    var refsDel = eDel.refs || [];
+    var refsDel = refsThat(eDel);       // dòng chia đôi Quỹ chung không phải giao dịch: tự sinh lại sau khi lưu
     // giao dịch GỐC của khoản vay (nhận tiền vay / cho vay) không được xóa từ đây:
     // xóa thì khoản vay vẫn còn mà tiền thì bốc hơi -> số dư sai
     var goc = refsDel.filter(function(r){ return r.loai === 'nhanTienVay' || r.loai === 'choVay'; });
@@ -1765,13 +1773,17 @@ function handleSoTayAction(act, el){
       return true;
     }
     var nhanS = nhanParse((document.getElementById('st_it_nhan') || {}).value);
+    var quyS = qcSuaDongDoc(kindS);         // ô Quỹ chung (quychung.js)
+    if (!quyS.ok){ toast(quyS.loi, { loai:'warn' }); return true; }
     if (iidS){
       if (!entryUpdateItem(dS, iidS, tienS, noteS, kindS, catS, viS)){ toast('Không tìm thấy dòng cần sửa.', { loai:'err' }); return true; }
       itemDatNhan(entryFindItem(state.data.journal[dS], iidS), nhanS);
+      qcSuaDongGan(entryFindItem(state.data.journal[dS], iidS), quyS);
     } else {
       var itS = entryAddItem(dS, kindS, catS, tienS, noteS, viS);
       if (!itS){ toast('Không thêm được dòng này.', { loai:'err' }); return true; }
       itemDatNhan(itS, nhanS);
+      qcSuaDongGan(itS, quyS);
     }
     state.soTayEditIid = null; state.soTayOpenIid = null;
     scheduleSave();
