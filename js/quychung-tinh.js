@@ -20,8 +20,10 @@
      cho: null | QC_CHO,         // đợt đang chờ (chép từ file chung)
      lanDongBo: ms
    }
-   QC_CHOT = { dot, luc, khoan: { chong: { key: P }, vo: { key: P } }, hanMuc: { ten: soTien }, lichSu: [{ dot, luc, tu, n, chi, thu }] }
-   QC_CHO  = { id, tu: vaiTro, luc, upsert: { key: P }, xoa: [key], hanMuc: { ten: soTien }, tt: 'cho' | 'tuchoi' }
+   QC_CHOT = { dot, luc, khoan: { chong: { key: P }, vo: { key: P } }, hanMuc: { ten: soTien }, danhMuc: QC_DSTEN, lichSu: [{ dot, luc, tu, n, chi, thu }] }
+   QC_CHO  = { id, tu: vaiTro, luc, upsert: { key: P }, xoa: [key], hanMuc: { ten: soTien }, danhMuc: QC_DSTEN, tt: 'cho' | 'tuchoi' }
+   QC_DSTEN = { chi: [tên], thu: [tên] }: tên danh mục quỹ. Đi theo đợt như khoản; tên MỚI xuất hiện trong chot thì máy nhận tự thêm
+   (Sổ chi tiêu: vào danh mục quỹ, ghép sẵn nếu trùng tên danh mục cá nhân; Sổ quỹ: vào danh mục của mình). Xóa không lan sang bên kia.
    P (một khoản) = { n: 'YYYY-MM-DD', k: 'chi' | 'thu', c: tên danh mục quỹ, t: số tiền, g: ghi chú }; key = iid của dòng Sổ tay.
 
    FILE CHUNG TRÊN DRIVE = { v: 1, id, thanhVien: { chong: { ten }, vo: { ten } }, chot: QC_CHOT, cho: QC_CHO | null }
@@ -48,7 +50,7 @@ function qcCo(d){ d = d || state.data; return !!(d && d.quyChung); }
 function qcDaGhep(d){ d = d || state.data; return !!(d && d.quyChung && d.quyChung.fileId); }
 function qcBenKia(vai){ return vai === 'chong' ? 'vo' : 'chong'; }
 function qcTenVai(vai){ return QC_VAI[vai] || ''; }
-function qcChotRong(){ return { dot: 0, luc: '', khoan: { chong: {}, vo: {} }, hanMuc: {}, lichSu: [] }; }
+function qcChotRong(){ return { dot: 0, luc: '', khoan: { chong: {}, vo: {} }, hanMuc: {}, danhMuc: { chi: [], thu: [] }, lichSu: [] }; }
 function qcTien(v){ return Math.round(num(v)); }
 function qcTenSach(s){ return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40); }
 function qcTenKhop(a, b){ return qcTenSach(a).toLowerCase() === qcTenSach(b).toLowerCase(); }
@@ -71,6 +73,18 @@ function qcChuanHoaHanMuc(o){
   if (o && typeof o === 'object') Object.keys(o).forEach(function(ten){ var t = qcTenSach(ten), v = qcTien(o[ten]); if (t && v >= 0) out[t] = v; });
   return out;
 }
+function qcChuanHoaDsTen(o){
+  var out = { chi: [], thu: [] };
+  o = (o && typeof o === 'object') ? o : {};
+  ['chi', 'thu'].forEach(function(kind){
+    (Array.isArray(o[kind]) ? o[kind] : []).forEach(function(t){
+      t = qcTenSach(t);
+      if (t && out[kind].length < 300 && !out[kind].some(function(x){ return qcTenKhop(x, t); })) out[kind].push(t);
+    });
+  });
+  return out;
+}
+function qcCoTen(ds, t){ return ds.some(function(x){ return qcTenKhop(x, t); }); }
 function qcChuanHoaChot(c){
   var r = qcChotRong();
   if (!c || typeof c !== 'object') return r;
@@ -81,6 +95,7 @@ function qcChuanHoaChot(c){
   r.khoan.vo = qcChuanHoaBoKhoan(kh.vo);
   r.hanMuc = qcChuanHoaHanMuc(c.hanMuc);
   Object.keys(r.hanMuc).forEach(function(t){ if (!r.hanMuc[t]) delete r.hanMuc[t]; });
+  r.danhMuc = qcChuanHoaDsTen(c.danhMuc);
   r.lichSu = (Array.isArray(c.lichSu) ? c.lichSu : []).filter(function(x){ return x && x.dot > 0; }).slice(-60).map(function(x){
     return { dot: Math.round(num(x.dot)), luc: String(x.luc || ''), tu: QC_VAI[x.tu] ? x.tu : '', n: Math.round(num(x.n)), chi: qcTien(x.chi), thu: qcTien(x.thu) };
   });
@@ -90,7 +105,7 @@ function qcChuanHoaCho(c){
   if (!c || typeof c !== 'object' || !QC_VAI[c.tu]) return null;
   return { id: String(c.id || ''), tu: c.tu, luc: String(c.luc || ''), upsert: qcChuanHoaBoKhoan(c.upsert),
            xoa: (Array.isArray(c.xoa) ? c.xoa : []).map(String).slice(0, 2000), hanMuc: qcChuanHoaHanMuc(c.hanMuc),
-           tt: c.tt === 'tuchoi' ? 'tuchoi' : 'cho' };
+           danhMuc: qcChuanHoaDsTen(c.danhMuc), tt: c.tt === 'tuchoi' ? 'tuchoi' : 'cho' };
 }
 // ép kiểu file chung đọc từ Drive (dữ liệu do máy khác ghi: không tin)
 function qcChuanHoaFile(f){
@@ -174,13 +189,17 @@ function qcGiong(a, b){ return !!a && !!b && a.n === b.n && a.k === b.k && a.c =
 // thay đổi CHƯA đồng bộ của mình so với bản đã chốt: { upsert, xoa, hanMuc, n }
 function qcThayDoi(d){
   d = d || state.data;
-  var q = d.quyChung, out = { upsert: {}, xoa: [], hanMuc: {}, n: 0 };
+  var q = d.quyChung, out = { upsert: {}, xoa: [], hanMuc: {}, danhMuc: { chi: [], thu: [] }, n: 0 };
   if (!q) return out;
   var cua = qcKhoanCuaToi(d), da = q.chot.khoan[q.vaiTro] || {};
   Object.keys(cua).forEach(function(k){ if (!qcGiong(cua[k].p, da[k])) out.upsert[k] = cua[k].p; });
   Object.keys(da).forEach(function(k){ if (!cua[k]) out.xoa.push(k); });
   Object.keys(q.hmNhap).forEach(function(t){ if (q.hmNhap[t] !== (q.chot.hanMuc[t] || 0)) out.hanMuc[t] = q.hmNhap[t]; });
-  out.n = Object.keys(out.upsert).length + out.xoa.length + Object.keys(out.hanMuc).length;
+  // danh mục quỹ của mình chưa có trong bản chốt: gửi kèm đợt để bên kia có
+  ['chi', 'thu'].forEach(function(kind){
+    qcDanhMucTen(d, kind).forEach(function(t){ if (!qcCoTen(q.chot.danhMuc[kind], t) && !qcCoTen(out.danhMuc[kind], t)) out.danhMuc[kind].push(qcTenSach(t)); });
+  });
+  out.n = Object.keys(out.upsert).length + out.xoa.length + Object.keys(out.hanMuc).length + out.danhMuc.chi.length + out.danhMuc.thu.length;
   return out;
 }
 // trạng thái đồng bộ của 1 dòng Sổ tay: '' (không phải khoản chung) | 'chua' | 'sua' (đã đồng bộ rồi sửa) | 'xong'
@@ -314,7 +333,8 @@ function qcTomTatBo(boTheoVai){
 function qcGui(f, vaiTro, td, luc){
   if (f.cho && f.cho.tu !== vaiTro && f.cho.tt === 'cho') return 'ben-kia-dang-gui';
   if (!td.n) return 'khong-co-gi';
-  f.cho = { id: qcMaMoi('dot_'), tu: vaiTro, luc: luc, upsert: JSON.parse(JSON.stringify(td.upsert)), xoa: td.xoa.slice(), hanMuc: JSON.parse(JSON.stringify(td.hanMuc)), tt: 'cho' };
+  f.cho = { id: qcMaMoi('dot_'), tu: vaiTro, luc: luc, upsert: JSON.parse(JSON.stringify(td.upsert)), xoa: td.xoa.slice(), hanMuc: JSON.parse(JSON.stringify(td.hanMuc)),
+            danhMuc: qcChuanHoaDsTen(td.danhMuc), tt: 'cho' };
   return '';
 }
 function qcApDung(boKhoan, upsert, xoa){
@@ -336,6 +356,7 @@ function qcChapNhan(f, vaiTro, td, luc, idDaXem){
   [c.hanMuc, td.hanMuc].forEach(function(hm){
     Object.keys(hm).forEach(function(t){ if (hm[t] > 0) ch.hanMuc[t] = hm[t]; else delete ch.hanMuc[t]; });
   });
+  ch.danhMuc = qcChuanHoaDsTen({ chi: ch.danhMuc.chi.concat(c.danhMuc.chi, (td.danhMuc || {}).chi || []), thu: ch.danhMuc.thu.concat(c.danhMuc.thu, (td.danhMuc || {}).thu || []) });
   ch.dot++; ch.luc = luc;
   ch.lichSu.push({ dot: ch.dot, luc: luc, tu: kia, n: tt.n + c.xoa.length + td.xoa.length, chi: tt.chi, thu: tt.thu });
   if (ch.lichSu.length > 60) ch.lichSu = ch.lichSu.slice(-60);
@@ -355,8 +376,9 @@ function qcHuyGui(f, vaiTro){
 }
 // chép phần đã thống nhất của file chung về dữ liệu trên máy (sau mỗi lần đọc / ghi file)
 function qcNhanFile(d, f, luc){
-  var q = d.quyChung;
+  var q = d.quyChung, dmCu = q.chot.danhMuc;
   q.chot = qcChuanHoaChot(JSON.parse(JSON.stringify(f.chot)));
+  qcThemDanhMucMoi(d, dmCu, q.chot.danhMuc);
   q.cho = qcChuanHoaCho(f.cho ? JSON.parse(JSON.stringify(f.cho)) : null);
   q.id = f.id || q.id;
   ['chong', 'vo'].forEach(function(v){ if (f.thanhVien[v].ten) q.ten[v] = f.thanhVien[v].ten; });
@@ -364,6 +386,24 @@ function qcNhanFile(d, f, luc){
   Object.keys(q.hmNhap).forEach(function(t){ if (q.hmNhap[t] === (q.chot.hanMuc[t] || 0)) delete q.hmNhap[t]; });
   if (luc) q.lanDongBo = luc;
   qcTinhLaiRefs(d);
+}
+
+// tên danh mục quỹ vừa có trong bản chốt (không có ở bản chốt trước) mà máy này chưa có: thêm vào. Trả số đã thêm.
+// Chỉ tên MỚI: danh mục mình đã xóa mà vẫn nằm trong bản chốt thì không bị thêm lại.
+function qcThemDanhMucMoi(d, cu, moi){
+  var q = d.quyChung, soQuy = qcLaSoQuy(d), n = 0;
+  ['chi', 'thu'].forEach(function(kind){
+    moi[kind].forEach(function(t){
+      if (qcCoTen(cu[kind], t) || qcCoTen(qcDanhMucTen(d, kind), t)) return;
+      if (soQuy) d.categories[kind].push({ id: 'qc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ten: t, chiTieu: 0, khongDuTru: false, coDinhChiTieu: false });
+      else {
+        var trung = d.categories[kind].filter(function(c){ return !CAT_HE_THONG[kind][c.id] && qcTenKhop(c.ten, t); })[0];
+        q.dm[kind].push({ ten: t, ghep: trung ? trung.id : '' });
+      }
+      n++;
+    });
+  });
+  return n;
 }
 
 /* ---- báo cáo quỹ (chỉ số đã chốt) ---- */

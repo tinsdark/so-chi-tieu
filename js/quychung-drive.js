@@ -115,8 +115,9 @@ async function qcDriveThamGia(fileId){
     var ten = qcTenMinh();
     var kq = await qcDriveSua(fileId, function(ff){ ff.thanhVien.vo.ten = ten || ff.thanhVien.vo.ten || 'Vợ'; return ''; });
     var cu = state.data.quyChung || {};
-    state.data.quyChung = { id: kq.f.id, fileId: fileId, vaiTro: 'vo', ten: { chong: kq.f.thanhVien.chong.ten, vo: kq.f.thanhVien.vo.ten }, dm: cu.dm || { chi: [], thu: [] }, hmNhap: {}, chot: kq.f.chot, cho: kq.f.cho, lanDongBo: Date.now() };
+    state.data.quyChung = { id: kq.f.id, fileId: fileId, vaiTro: 'vo', ten: { chong: kq.f.thanhVien.chong.ten, vo: kq.f.thanhVien.vo.ten }, dm: cu.dm || { chi: [], thu: [] }, hmNhap: {}, chot: qcChotRong(), cho: null, lanDongBo: Date.now() };
     qcChuanHoa(state.data);
+    // bản chốt nhận qua qcGhiNhan (qcNhanFile) để danh mục quỹ trong bản chốt được thêm vào máy này
     qcGhiNhan(kq.f);
     qcMoiDat('');
     var n = qcThayDoi(state.data).n;

@@ -175,14 +175,15 @@ function qcDongBoHtml(){
     h += '<div class="qc-dot moi"><div class="qc-dot-h">' + icon('alert') + ' <b>' + qcTenVai(kia) + ' gửi đợt mới</b><small>' + qcGio(c.luc) + '</small></div>'
       + '<div class="qc-dot-tt">' + Object.keys(c.upsert).length + ' khoản mới / đã sửa · ' + c.xoa.length + ' khoản xóa · chi ' + qcTienHtml(ts.chi, 'chi') + ' · thu ' + qcTienHtml(ts.thu, 'thu')
       + (Object.keys(c.hanMuc).length ? '<br>Hạn mức: ' + Object.keys(c.hanMuc).map(function(t){ return esc(t) + ' ' + qcHmChu(q.chot.hanMuc[t]) + ' → ' + qcHmChu(c.hanMuc[t]); }).join(', ') : '') + '</div>'
-      + qcDsKhoanHtml(c.upsert, c.xoa, q.chot.khoan[kia], 8)
-      + (td.n ? '<div class="dm-sub">Chấp nhận thì ' + td.n + ' thay đổi chưa đồng bộ của bạn đi kèm luôn trong đợt này.</div>' : '')
+      + qcDsKhoanHtml(c.upsert, c.xoa, q.chot.khoan[kia], 8) + qcDsTenHtml(c.danhMuc)
+      + '<div class="dm-sub">Chấp nhận là trao đổi luôn hai chiều: ' + (td.n ? td.n + ' thay đổi chưa đồng bộ của bạn đi kèm trong đợt này' : 'bạn chưa có thay đổi nào để gửi kèm') + ', không cần gửi riêng.</div>'
       + '<div class="dm-btns"><button class="btn sm" data-act="qcChapNhan" data-id="' + esc(c.id) + '"' + (ban ? ' disabled' : '') + '>Chấp nhận cả đợt</button>'
       + '<button class="btn secondary sm nguy" data-act="qcTuChoi"' + (ban ? ' disabled' : '') + '>Từ chối</button></div></div>';
   } else if (c && c.tu === toi){
     h += '<div class="qc-dot' + (c.tt === 'tuchoi' ? ' tuchoi' : '') + '"><div class="qc-dot-h">' + icon(c.tt === 'tuchoi' ? 'x' : 'clock') + ' <b>'
       + (c.tt === 'tuchoi' ? qcTenVai(kia) + ' đã từ chối đợt bạn gửi' : 'Đã gửi, chờ ' + qcTenVai(kia) + ' chấp nhận') + '</b><small>' + qcGio(c.luc) + '</small></div>'
-      + '<div class="qc-dot-tt">' + (Object.keys(c.upsert).length + c.xoa.length) + ' khoản' + (Object.keys(c.hanMuc).length ? ' · ' + Object.keys(c.hanMuc).length + ' hạn mức' : '') + '</div>'
+      + '<div class="qc-dot-tt">' + (Object.keys(c.upsert).length + c.xoa.length) + ' khoản' + (Object.keys(c.hanMuc).length ? ' · ' + Object.keys(c.hanMuc).length + ' hạn mức' : '') + (qcSoTen(c.danhMuc) ? ' · ' + qcSoTen(c.danhMuc) + ' danh mục' : '') + '</div>'
+      + (c.tt === 'cho' ? '<div class="dm-sub">Khi ' + qcTenVai(kia) + ' chấp nhận, các khoản ' + qcTenVai(kia) + ' ghi chưa đồng bộ đi kèm luôn: hai bên có số của nhau trong một lượt, ' + qcTenVai(kia) + ' không cần gửi riêng.</div>' : '')
       + '<div class="dm-btns"><button class="btn secondary sm" data-act="qcHuyGui"' + (ban ? ' disabled' : '') + '>' + (c.tt === 'tuchoi' ? 'Bỏ đợt này' : 'Rút lại') + '</button></div></div>';
   }
   // thay đổi của mình
@@ -192,6 +193,7 @@ function qcDongBoHtml(){
   else {
     h += qcDsKhoanHtml(td.upsert, td.xoa, q.chot.khoan[toi], 12);
     Object.keys(td.hanMuc).forEach(function(t){ h += '<div class="cc-r"><span>Hạn mức ' + esc(t) + '</span><b>' + qcHmChu(q.chot.hanMuc[t]) + ' → ' + qcHmChu(td.hanMuc[t]) + '</b></div>'; });
+    h += qcDsTenHtml(td.danhMuc);
     h += '<div class="dm-btns"><button class="btn sm" data-act="qcGui"' + (ban || benKiaGui ? ' disabled' : '') + '>' + (state.qcUi.ban && accessToken ? 'Đang gửi…' : (daGui ? 'Gửi lại (thay đợt đang chờ)' : 'Gửi đồng bộ')) + '</button></div>';
     if (benKiaGui) h += '<div class="dm-sub">Đang có đợt của ' + qcTenVai(kia) + ' chờ bạn: chấp nhận đợt đó là gửi luôn phần của bạn.</div>';
   }
@@ -212,6 +214,15 @@ function qcLinkMoi(){
   try{ return location.origin + location.pathname + '?quy=' + q.fileId; }catch(e){ return '?quy=' + q.fileId; }
 }
 // danh sách khoản trong một đợt: mới / sửa (so với bản đã chốt cu) / xóa
+// danh mục quỹ mới đi kèm đợt: một dòng mỗi loại
+function qcDsTenHtml(ds){
+  var h = '';
+  [['chi', 'Danh mục chi mới'], ['thu', 'Danh mục thu mới']].forEach(function(x){
+    if (ds && ds[x[0]] && ds[x[0]].length) h += '<div class="cc-r"><span>' + x[1] + '</span><b>' + ds[x[0]].map(esc).join(', ') + '</b></div>';
+  });
+  return h;
+}
+function qcSoTen(ds){ return ds ? ds.chi.length + ds.thu.length : 0; }
 function qcDsKhoanHtml(upsert, xoa, cu, toiDa){
   var ks = Object.keys(upsert).sort(function(a, b){ return upsert[a].n < upsert[b].n ? 1 : -1; }), h = '', n = 0;
   ks.forEach(function(k){
@@ -271,7 +282,7 @@ function qcDanhMucCardHtml(){
   if (!q) return '';
   var soQuy = qcLaSoQuy(), h = '<div class="card dm-card qc-card">' + dmHead(soQuy ? 'Hạn mức quỹ chung' : 'Danh mục quỹ chung')
     + '<div class="dm-sub">' + (soQuy ? 'Hạn mức tính trên tổng chi của cả hai người. Sửa xong đi theo đợt đồng bộ sau; người kia chấp nhận thì cả hai dùng cùng mức.'
-      : 'Đặt tên trùng với danh mục của người kia (VD "Ăn uống"), rồi ghép với danh mục của bạn: khoản của người kia vào báo cáo của bạn ở danh mục đó (một nửa). Hạn mức tính trên tổng hai người, đi theo đợt đồng bộ.')
+      : 'Danh mục quỹ đi theo đợt đồng bộ: bạn thêm thì người kia tự có, người kia thêm thì hiện ở đây (chưa ghép). Ghép với danh mục của bạn: khoản của người kia vào báo cáo của bạn ở danh mục đó (một nửa). Hạn mức tính trên tổng hai người, đi theo đợt đồng bộ.')
     + ' <b>Tự lưu</b>: chọn ghép hay gõ hạn mức là lưu ngay, không cần bấm Lưu.</div>';
   var kinds = soQuy ? ['chi'] : ['chi', 'thu'];
   kinds.forEach(function(kind){

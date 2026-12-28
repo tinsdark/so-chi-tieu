@@ -8,6 +8,9 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.28.5', ngay: '2026-12-28', ten: 'Quỹ chung: danh mục đồng bộ hai chiều',
+    muc: ['Danh mục quỹ đi theo đợt đồng bộ: bên này thêm thì bên kia tự có sau khi chấp nhận (Sổ quỹ: thành danh mục của mình; Sổ chi tiêu: thành danh mục quỹ, trùng tên thì ghép sẵn). Xóa ở một bên không lan sang bên kia.',
+          'Ghi rõ trên thẻ Đồng bộ: người nhận bấm Chấp nhận là trao đổi luôn hai chiều, phần của người nhận đi kèm, không cần gửi riêng.'] },
   { ban: '2026.12.28.4', ngay: '2026-12-28', ten: 'Sửa: bấm Gửi đồng bộ quỹ chung không thấy gì',
     muc: ['Bấm Gửi đồng bộ: nút hiện "Đang gửi…". Google Drive không trả lời sau 25 giây thì báo lỗi rõ ràng, thay vì nút mờ mãi không báo gì.'] },
   { ban: '2026.12.28.3', ngay: '2026-12-28', ten: 'Sửa: hạn mức quỹ chung mất khi đổi tab',
