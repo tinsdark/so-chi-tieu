@@ -12,7 +12,7 @@
    Cần drive-sync.js (driveFetch, driveTaoFile, accessToken, API_BASE, UPLOAD_BASE), quychung-tinh.js, quychung.js load trước.
    ==================================================================== */
 
-var QC_PICKER_KEY = '';                                   // API key cho Google Picker (xem ghi chú đầu file)
+var QC_PICKER_KEY = 'AIzaSyD2uU_xWzKiE5PAP4Mb8AuHism_fUUzwhQ';                                   // API key cho Google Picker (xem ghi chú đầu file)
 var QC_APP_ID = String(CLIENT_ID).split('-')[0];          // số project Google Cloud
 var QC_FILE_PREFIX = 'sotien-quychung-';
 
