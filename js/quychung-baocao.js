@@ -47,12 +47,19 @@ function qcNgayNgan(n){ return n.slice(8, 10) + '/' + n.slice(5, 7); }
 function qcLechChu(v){ return Math.abs(v) < 1 ? 'cân bằng' : qcTenVai(v > 0 ? 'chong' : 'vo') + ' +' + soGt(Math.abs(v)); }
 
 /* ==================== DÒNG TIỀN ==================== */
+// tháng có khoản của mình chưa đồng bộ (đã tính vào số): nhắc người kia chưa thấy, mở trang Đồng bộ
+function qcChuaDbHtml(b){
+  if (!b.chua.n) return '';
+  return '<div class="vn-note">' + icon('alert') + '<span>Có <b>' + b.chua.n + ' khoản của bạn chưa đồng bộ</b>' + (b.chua.chi ? ' (chi ' + fmt(b.chua.chi) + (b.chua.thu ? ', thu ' + fmt(b.chua.thu) : '') + ')' : (b.chua.thu ? ' (thu ' + fmt(b.chua.thu) + ')' : ''))
+    + ' đã tính vào đây. ' + qcTenVai(qcBenKia(state.data.quyChung.vaiTro)) + ' chưa thấy cho tới khi gửi và được chấp nhận. <a href="#" data-act="qcMoDongBo">Gửi đồng bộ</a></span></div>';
+}
 function qcDongTienHtml(){
   var d = state.data, mk = qcThangXem(), h = '', che = state.qcUi.dt || 'thang';
   if (qcLaSoQuy()) h += qcViDongTienHtml(mk);
   h += '<div class="card dm-card cc-card qc-card">' + dmHead('Dòng tiền quỹ chung', qcLaSoQuy() ? '' : qcThangNavHtml(mk))
     + qcSegHtml('qcDt', [['thang', 'Theo tháng'], ['ngay', 'Theo ngày'], ['dm', 'Danh mục']], che, 'Cách xem dòng tiền quỹ');
-  if (!qcThangDau(d)) return h + '<div class="empty">Chưa có khoản nào đã đồng bộ. Gửi đồng bộ và được chấp nhận thì số hiện ở đây.</div></div>';
+  if (!qcThangDau(d)) return h + '<div class="empty">Chưa có khoản nào. ' + (qcLaSoQuy() ? 'Ghi khoản bằng nút Chi / Thu ở trên.' : 'Ghi ở Sổ tay, tick "Ghi quỹ chung".') + ' Khoản của người kia hiện ở đây sau khi đồng bộ.</div></div>';
+  h += qcChuaDbHtml(qcBaoCao(d, mk));
   h += che === 'ngay' ? qcDtNgayHtml(d, mk) : (che === 'dm' ? qcDtDanhMucHtml(d, mk) : qcDtThangHtml(d, mk));
   return h + '</div>';
 }
@@ -105,7 +112,7 @@ function qcDtNgayHtml(d, mk){
     h += dmSec(BD_DAYS[dt.getDay()] + ', ' + qcNgayNgan(sel));
     if (!ds.length) h += '<div class="empty">Ngày này không có khoản nào.</div>';
     ds.slice().sort(function(a, b){ return b.p.t - a.p.t; }).forEach(function(x){
-      h += '<div class="cc-r"><span>' + esc(x.p.c) + (x.p.g ? ' · ' + esc(x.p.g) : '') + '<small class="muted"> · ' + qcTenVai(x.vai) + ' trả</small></span>' + qcTienHtml(x.p.k === 'chi' ? -x.p.t : x.p.t, x.p.k) + '</div>';
+      h += '<div class="cc-r"><span>' + esc(x.p.c) + (x.p.g ? ' · ' + esc(x.p.g) : '') + '<small class="muted"> · ' + qcTenVai(x.vai) + ' trả</small>' + (x.chua ? ' <em class="qc-sua">chưa đồng bộ</em>' : '') + '</span>' + qcTienHtml(x.p.k === 'chi' ? -x.p.t : x.p.t, x.p.k) + '</div>';
     });
   }
   return h + giaiThichSo([{ ten: 'Trung bình mỗi ngày', ct: 'Chi của cả hai trong tháng ÷ số ngày đã qua (tháng cũ: cả tháng).', pt: soGt(tong) + ' ÷ ' + daQua + ' = ' + soGt(tb) }], 'Cách tính');
@@ -114,7 +121,7 @@ function qcDtNgayHtml(d, mk){
 // Danh mục: chi / thu từng danh mục, thanh chia Chồng / Vợ, so với tháng trước
 function qcDtDanhMucHtml(d, mk){
   var b = qcBaoCao(d, mk), tr = qcBaoCao(d, monthKeyAdd(mk, -1)), h = '';
-  if (!b.ds.length) return '<div class="empty">Tháng này chưa có khoản nào đã đồng bộ.</div>';
+  if (!b.ds.length) return '<div class="empty">Tháng này chưa có khoản nào.</div>';
   h += '<div class="qc-chu"><span><i class="c"></i>' + qcTenVai('chong') + '</span><span><i class="v"></i>' + qcTenVai('vo') + '</span></div>';
   ['chi', 'thu'].forEach(function(k){
     var tc = b.theoCat[k], tong = b[k], ds = Object.keys(tc).sort(function(x, y){ return tc[y].tong - tc[x].tong; });
@@ -144,8 +151,9 @@ function qcBaoCaoHtml(){
 function qcBcChungHtml(d, mk){
   var b = qcBaoCao(d, mk), q = d.quyChung;
   var h = '<div class="card dm-card cc-card qc-card">' + dmHead('Báo cáo quỹ', qcThangNavHtml(mk))
-    + '<div class="dm-sub">Chỉ tính các khoản đã đồng bộ (đồng bộ gần nhất ' + (q.chot.luc ? qcGio(q.chot.luc) : 'chưa có') + ').</div>';
-  if (!b.ds.length) return h + '<div class="empty">Tháng này chưa có khoản nào đã đồng bộ.</div></div>';
+    + '<div class="dm-sub">Khoản của ' + qcTenVai(qcBenKia(q.vaiTro)) + ': đã đồng bộ (gần nhất ' + (q.chot.luc ? qcGio(q.chot.luc) : 'chưa có') + '). Khoản của bạn: tính cả khoản chưa đồng bộ.</div>'
+    + qcChuaDbHtml(b);
+  if (!b.ds.length) return h + '<div class="empty">Tháng này chưa có khoản nào.</div></div>';
   var kpi = function(nhan, v, lop, phu){ return '<div><small>' + nhan + '</small><b' + (lop ? ' class="' + lop + '"' : '') + '>' + v + '</b>' + (phu ? '<em class="muted">' + phu + '</em>' : '') + '</div>'; };
   h += dmSec('Chung') + '<div class="bd-kpi">' + kpi('Tổng chi', fmt(b.chi), 'chi', b.ds.length + ' khoản') + kpi('Tổng thu', fmt(b.thu), 'thu', 'hoàn tiền, bán lại…')
     + kpi('Chi ròng', fmt(Math.round(b.rong)), '', 'chi − thu') + kpi('Mỗi người', fmt(Math.round(b.moiNguoi)), '', 'chi ròng ÷ 2') + '</div>';
@@ -178,7 +186,7 @@ function qcBcChungHtml(d, mk){
 function qcTongKetHtml(d, mk){
   var b = qcBaoCao(d, mk), tr = qcBaoCao(d, monthKeyAdd(mk, -1));
   var h = '<div class="card dm-card cc-card qc-card">' + dmHead('Tổng kết ' + monthLabel(mk).toLowerCase());
-  if (!b.ds.length) return h + '<div class="empty">Tháng này chưa có khoản nào đã đồng bộ.</div></div>';
+  if (!b.ds.length) return h + '<div class="empty">Tháng này chưa có khoản nào.</div></div>';
   var ng = qcTheoNgay(d, mk), ngTr = qcTheoNgay(d, monthKeyAdd(mk, -1)), daQua = qcNgayDaQua(mk, ng.soNgay) || ng.soNgay;
   var tb = b.chi / daQua, tbTr = tr.chi / ngTr.soNgay;
   h += tkDong('Tổng chi chung', fmt(b.chi), qcSoSanhChu(b.chi, tr.chi), 'chi')

@@ -8737,7 +8737,10 @@ function qcHaiThang(){
     chong: { a1: { n: '2026-10-02', k: 'chi', c: 'Ăn uống', t: 950000, g: 'Đi chợ' }, c2: { n: '2026-09-05', k: 'chi', c: 'Ăn uống', t: 400000, g: '' } },
     vo: { v1: { n: '2026-10-03', k: 'chi', c: 'ăn uống', t: 290000, g: '' }, v2: { n: '2026-10-03', k: 'chi', c: 'Đi chợ', t: 150000, g: '' },
           v3: { n: '2026-09-20', k: 'chi', c: 'Ăn uống', t: 600000, g: '' }, v4: { n: '2026-10-05', k: 'thu', c: 'Hoàn tiền', t: 40000, g: '' } } } } };
-  return loadData(d);
+  // khoản đã chốt của Chồng vẫn nằm trong Sổ tay của Chồng (báo cáo lấy khoản của mình từ sổ hiện tại)
+  d.journal = { '2026-10-02': { items: [{ iid: 'a1', kind: 'chi', catId: 'an', soTien: 950000, ghiChu: 'Đi chợ', quy: 'Ăn uống' }] },
+                '2026-09-05': { items: [{ iid: 'c2', kind: 'chi', catId: 'an', soTien: 400000, ghiChu: '', quy: 'Ăn uống' }] } };
+  return loadData(qcTong(d));
 }
 test('Quỹ chung báo cáo: tháng đầu, dãy tháng, theo ngày, cân bằng lũy kế, điều đáng chú ý', function(){
   setToday('2026-10-15');
@@ -8785,7 +8788,15 @@ test('Quỹ chung: Dòng tiền (tháng / ngày / danh mục) và Báo cáo vẽ
     ctx.state.qcUi.bdVai = 'vo'; ctx.state.qcUi.bdKieu = 'thanh';
     ok(ctx.qcBdDanhMucHtml(ctx.state.data, '2026-10').indexOf('Chỉ các khoản Vợ trả') >= 0, 'lọc phần của Vợ');
     ctx.state.data.quyChung.chot.khoan = { chong: {}, vo: {} };
-    ok(ctx.qcBaoCaoHtml().indexOf('Cân bằng từ lúc lập quỹ') < 0 && ctx.qcDongTienHtml().indexOf('Chưa có khoản nào đã đồng bộ') >= 0, 'chưa đồng bộ: chỉ thẻ đầu, không vẽ biểu đồ rỗng');
+    ctx.state.qcUi.dt = 'ngay'; ctx.state.qcUi.ngay = '2026-10-02';
+    var bcC = ctx.qcBaoCao(ctx.state.data, '2026-10');
+    eq(bcC.chi, 950000, 'chưa chốt: khoản của mình vẫn tính'); eq(bcC.chua.n, 1); eq(bcC.vai.vo.n, 0, 'khoản người kia chỉ hiện khi đã chốt');
+    h = ctx.qcDongTienHtml();
+    ok(h.indexOf('1 khoản của bạn chưa đồng bộ') >= 0 && h.indexOf('qcMoDongBo') >= 0, 'nhắc khoản chưa đồng bộ, nút Gửi');
+    ok(h.indexOf('<em class="qc-sua">chưa đồng bộ</em>') >= 0, 'theo ngày: dòng đánh dấu chưa đồng bộ');
+    ok(ctx.qcBaoCaoHtml().indexOf('1 khoản của bạn chưa đồng bộ') >= 0, 'báo cáo cũng nhắc');
+    ctx.state.data.journal = {}; ctx.state.qcUi.dt = 'thang';
+    ok(ctx.qcBaoCaoHtml().indexOf('Cân bằng từ lúc lập quỹ') < 0 && ctx.qcDongTienHtml().indexOf('Chưa có khoản nào.') >= 0, 'không có khoản nào: chỉ thẻ đầu, không vẽ biểu đồ rỗng');
   } finally { ctx.state.qcUi = ui0; setToday('2026-10-01'); }
 });
 

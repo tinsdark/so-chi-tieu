@@ -8,6 +8,8 @@
    ==================================================================== */
 
 var NHAT_KY = [
+  { ban: '2026.12.30', ngay: '2026-12-30', ten: 'Quỹ chung: Dòng tiền / Báo cáo hiện cả khoản chưa đồng bộ của mình',
+    muc: ['Dòng tiền và Báo cáo quỹ tính luôn khoản chung của bạn chưa đồng bộ (có dòng nhắc kèm nút Gửi đồng bộ, Theo ngày đánh dấu "chưa đồng bộ"). Khoản của người kia vẫn chỉ hiện sau khi đồng bộ.'] },
   { ban: '2026.12.28.5', ngay: '2026-12-28', ten: 'Quỹ chung: danh mục đồng bộ hai chiều',
     muc: ['Danh mục quỹ đi theo đợt đồng bộ: bên này thêm thì bên kia tự có sau khi chấp nhận (Sổ quỹ: thành danh mục của mình; Sổ chi tiêu: thành danh mục quỹ, trùng tên thì ghép sẵn). Xóa ở một bên không lan sang bên kia.',
           'Ghi rõ trên thẻ Đồng bộ: người nhận bấm Chấp nhận là trao đổi luôn hai chiều, phần của người nhận đi kèm, không cần gửi riêng.'] },
