@@ -406,24 +406,24 @@ function qcThemDanhMucMoi(d, cu, moi){
   return n;
 }
 
-/* ---- báo cáo quỹ (chỉ số đã chốt) ---- */
-// mọi khoản đã chốt của cả hai: [{ key, vai, p }]
-function qcDsChot(d){
+/* ---- báo cáo quỹ ---- */
+// khoản để XEM ở Dòng tiền / Báo cáo quỹ: [{ key, vai, p, chua? }]
+// của người kia: chỉ số đã chốt; của mình: sổ hiện tại (khoản mới / đã sửa mang chua: true, khoản đã xóa không hiện)
+function qcDsXem(d){
   d = d || state.data;
   var out = [];
   if (!d.quyChung) return out;
-  ['chong', 'vo'].forEach(function(v){
-    var bo = d.quyChung.chot.khoan[v] || {};
-    Object.keys(bo).forEach(function(k){ out.push({ key: k, vai: v, p: bo[k] }); });
-  });
+  var q = d.quyChung, toi = q.vaiTro, kia = qcBenKia(toi), boKia = q.chot.khoan[kia] || {}, da = q.chot.khoan[toi] || {}, cua = qcKhoanCuaToi(d);
+  Object.keys(boKia).forEach(function(k){ out.push({ key: k, vai: kia, p: boKia[k] }); });
+  Object.keys(cua).forEach(function(k){ out.push({ key: k, vai: toi, p: cua[k].p, chua: !qcGiong(cua[k].p, da[k]) }); });
   out.sort(function(a, b){ return a.p.n < b.p.n ? 1 : (a.p.n > b.p.n ? -1 : 0); });
   return out;
 }
 // mk = 'YYYY-MM' hoặc '' (mọi thời gian)
 function qcBaoCao(d, mk){
   d = d || state.data;
-  var ds = qcDsChot(d).filter(function(x){ return !mk || x.p.n.slice(0, 7) === mk; });
-  var r = { mk: mk, ds: ds, chi: 0, thu: 0, vai: { chong: { chi: 0, thu: 0, rong: 0, n: 0 }, vo: { chi: 0, thu: 0, rong: 0, n: 0 } }, theoCat: { chi: {}, thu: {} } };
+  var ds = qcDsXem(d).filter(function(x){ return !mk || x.p.n.slice(0, 7) === mk; });
+  var r = { mk: mk, ds: ds, chi: 0, thu: 0, chua: { n: 0, chi: 0, thu: 0 }, vai: { chong: { chi: 0, thu: 0, rong: 0, n: 0 }, vo: { chi: 0, thu: 0, rong: 0, n: 0 } }, theoCat: { chi: {}, thu: {} } };
   // gộp tên khác hoa / thường của hai người về một dòng; tên hiện: bản viết hoa chữ đầu nếu có, không thì bản gặp trước
   var tenHien = { chi: {}, thu: {} };
   ds.forEach(function(x){
@@ -435,6 +435,7 @@ function qcBaoCao(d, mk){
     var p = x.p, ten = tenCat(p.k, p.c), o = r.theoCat[p.k][ten] = r.theoCat[p.k][ten] || { chong: 0, vo: 0, tong: 0 };
     o[x.vai] += p.t; o.tong += p.t;
     r[p.k] += p.t; r.vai[x.vai][p.k] += p.t; r.vai[x.vai].n++;
+    if (x.chua){ r.chua.n++; r.chua[p.k] += p.t; }
   });
   ['chong', 'vo'].forEach(function(v){ r.vai[v].rong = r.vai[v].chi - r.vai[v].thu; });
   r.rong = r.chi - r.thu;
@@ -447,10 +448,10 @@ function qcBaoCao(d, mk){
   }).sort(function(a, b){ return b.pt - a.pt; });
   return r;
 }
-// dòng tiền quỹ theo ngày trong tháng mk (chỉ số đã chốt): [{ ngay, thu, chi, luyKe }]
+// dòng tiền quỹ theo ngày trong tháng mk: [{ ngay, thu, chi, luyKe }]
 function qcDongTienNgay(d, mk){
   var ngay = {};
-  qcDsChot(d).forEach(function(x){
+  qcDsXem(d).forEach(function(x){
     if (x.p.n.slice(0, 7) !== mk) return;
     var o = ngay[x.p.n] = ngay[x.p.n] || { ngay: x.p.n, thu: 0, chi: 0 };
     o[x.p.k] += x.p.t;
@@ -468,11 +469,11 @@ function qcDongTienThang(d, mk, soThang){
   return out;
 }
 
-/* ---- số liệu cho Dòng tiền / Báo cáo quỹ (chỉ khoản đã chốt) ---- */
-// tháng sớm nhất có khoản đã chốt ('' nếu chưa có)
+/* ---- số liệu cho Dòng tiền / Báo cáo quỹ (khoản qcDsXem) ---- */
+// tháng sớm nhất có khoản ('' nếu chưa có)
 function qcThangDau(d){
   var mn = '';
-  qcDsChot(d).forEach(function(x){ var m = x.p.n.slice(0, 7); if (!mn || m < mn) mn = m; });
+  qcDsXem(d).forEach(function(x){ var m = x.p.n.slice(0, 7); if (!mn || m < mn) mn = m; });
   return mn;
 }
 // các tháng để vẽ, tới mk: tối đa toiDa tháng, không lùi qua tháng có khoản đầu tiên; luôn có ít nhất mk
@@ -490,7 +491,7 @@ function qcTheoNgay(d, mk){
   var y = +mk.slice(0, 4), m = +mk.slice(5, 7), soNgay = new Date(y, m, 0).getDate();
   var r = { soNgay: soNgay, chi: [], thu: [], khoan: {}, nhieuNhat: '', soNgayChi: 0 };
   for (var i = 0; i < soNgay; i++){ r.chi.push(0); r.thu.push(0); }
-  qcDsChot(d).forEach(function(x){
+  qcDsXem(d).forEach(function(x){
     if (x.p.n.slice(0, 7) !== mk) return;
     var i = +x.p.n.slice(8, 10) - 1;
     r[x.p.k][i] += x.p.t;
